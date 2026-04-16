@@ -1,9 +1,15 @@
-import { GatewayTypes } from 'src/core/types.ts';
+import { GatewayTypes, SourceTypes } from 'src/core/types.ts';
+
+export interface SourceCredentials {
+    apiUsername: string;
+    apiKey: string;
+}
 
 export interface SourceSystem {
-    readonly type: string;
+    readonly type: SourceTypes;
     buildArgs(version: string): Record<string, string>;
     envVars(version: string): Record<string, string>;
+    credentials(): SourceCredentials;
     validateVersion(version: string): void;
     profileName(version: string): string;
     readonly defaultGateway: GatewayTypes;
