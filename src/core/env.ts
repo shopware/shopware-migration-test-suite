@@ -10,5 +10,5 @@ export const env = createEnv({
 });
 
 export function isDebugEnabled(): boolean {
-    return ['1', 'true', 'yes'].includes(env.MTS_DEBUG ?? '');
+    return ['1', 'true'].includes(env.MTS_DEBUG ?? '');
 }
