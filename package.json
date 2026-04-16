@@ -1,20 +1,25 @@
 {
-  "name": "shopware-migration-test-suite",
-  "version": "0.1.0",
-  "author": "shopware AG",
-  "type": "module",
-  "scripts": {
-    "fmt": "oxfmt",
-    "fmt:check": "oxfmt --check",
-    "lint": "oxlint",
-    "lint:fix": "oxlint --fix"
-  },
-  "devDependencies": {
-    "@types/bun": "latest",
-    "oxfmt": "^0.45.0",
-    "oxlint": "^1.60.0"
-  },
-  "peerDependencies": {
-    "typescript": "^5"
-  }
+    "name": "shopware-migration-test-suite",
+    "version": "0.1.0",
+    "author": "shopware AG",
+    "type": "module",
+    "exports": {
+        ".": "./src/index.ts",
+        "./playwright": "./src/playwright/index.ts"
+    },
+    "scripts": {
+        "fmt": "oxfmt",
+        "fmt:check": "oxfmt --check",
+        "lint": "oxlint",
+        "lint:fix": "oxlint --fix",
+        "lint:types": "tsc --noEmit"
+    },
+    "devDependencies": {
+        "@types/bun": "latest",
+        "oxfmt": "^0.45.0",
+        "oxlint": "^1.60.0"
+    },
+    "peerDependencies": {
+        "typescript": "^5"
+    }
 }
