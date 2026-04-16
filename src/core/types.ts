@@ -1,6 +1,10 @@
-export type SourceTypes = 'shopware5' | 'shopware6' | 'magento';
+import { z } from 'zod';
 
-export type GatewayTypes = 'api' | 'local';
+export const sourceTypesSchema = z.enum(['shopware5', 'shopware6', 'magento']);
+export type SourceTypes = z.infer<typeof sourceTypesSchema>;
+
+export const gatewayTypesSchema = z.enum(['api', 'local']);
+export type GatewayTypes = z.infer<typeof gatewayTypesSchema>;
 
 export interface EnvironmentConfig {
     source: {
@@ -26,6 +30,10 @@ export interface ConnectionInfo {
     targetAdminPassword: string;
     sourceContainerName: string;
     targetContainerName: string;
+    sourceProfileName: string;
+    sourceGatewayName: GatewayTypes;
+    sourceApiKey: string;
+    sourceApiUsername: string;
 }
 
 export interface Environment {
