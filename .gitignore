@@ -1,0 +1,12 @@
+# ide
+.idea/
+.vscode/
+
+# llm
+.claude
+.codex
+.agents
+skills-lock.json
+
+# dist
+output/
