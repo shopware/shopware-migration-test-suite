@@ -6,6 +6,23 @@ export type SourceTypes = z.infer<typeof sourceTypesSchema>;
 export const gatewayTypesSchema = z.enum(['api', 'local']);
 export type GatewayTypes = z.infer<typeof gatewayTypesSchema>;
 
+export const environmentConfigSchema = z.object({
+    source: z.object({
+        type: sourceTypesSchema,
+        version: z.string().min(1),
+        gatewayName: gatewayTypesSchema.optional(),
+    }),
+    target: z.object({
+        version: z.string().min(1),
+        plugin: z.object({
+            name: z.string().min(1),
+            version: z.string().min(1),
+            localPath: z.string().optional(),
+        }),
+    }),
+    outputDir: z.string().optional(),
+});
+
 export interface EnvironmentConfig {
     source: {
         type: SourceTypes;

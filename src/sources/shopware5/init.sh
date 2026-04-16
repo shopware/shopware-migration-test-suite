@@ -19,6 +19,10 @@ log "Waiting for Shopware database bootstrap..."
 until mysql -uroot -proot shopware -e "SELECT 1 FROM s_core_shops LIMIT 1" >/dev/null 2>&1; do sleep 2; done
 log "Shopware database ready"
 
+log "Importing fixture data..."
+mysql -uroot -proot shopware < /tmp/shopware5x.sql
+log "Fixture data imported"
+
 cd /var/www/html
 
 # Deactivate plugins present in the database but missing from the filesystem.
