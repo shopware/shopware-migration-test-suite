@@ -1,0 +1,22 @@
+version: 2
+multi-ecosystem-groups:
+    dependencies:
+        schedule:
+            interval: 'weekly'
+        reviewers:
+            - 'shopware/product-cc-after-sales'
+        commit-message:
+            prefix: 'chore'
+
+updates:
+    - package-ecosystem: 'github-actions'
+      directory: '/'
+      patterns:
+          - '*'
+      multi-ecosystem-group: 'dependencies'
+
+    - package-ecosystem: 'bun'
+      directory: '/'
+      patterns:
+          - '*'
+      multi-ecosystem-group: 'dependencies'
