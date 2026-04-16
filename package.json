@@ -12,7 +12,9 @@
         "fmt:check": "oxfmt --check",
         "lint": "oxlint",
         "lint:fix": "oxlint --fix",
-        "lint:types": "tsc --noEmit"
+        "lint:types": "tsc --noEmit",
+        "proof": "bun run src/cli.ts",
+        "proof:ci": "bun run src/cli.ts"
     },
     "dependencies": {
         "@t3-oss/env-core": "^0.13.11",

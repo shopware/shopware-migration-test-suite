@@ -1,4 +1,4 @@
-import { isDebugEnabled } from 'src/core/env.ts';
+import { isDebugEnabled } from 'src/lib/env.ts';
 
 export function sleep(ms: number): Promise<void> {
     return new Promise((resolve) => setTimeout(resolve, ms));
@@ -54,6 +54,14 @@ export function formatDuration(ms: number): string {
     const s = Math.max(0, Math.round(ms / 1000));
 
     return `${Math.floor(s / 60)}m ${s % 60}s`;
+}
+
+export function log(message: string): void {
+    process.stdout.write(`${message}\n`);
+}
+
+export function errorLog(message: string): void {
+    process.stderr.write(`${message}\n`);
 }
 
 export function debugLog(message: string): void {

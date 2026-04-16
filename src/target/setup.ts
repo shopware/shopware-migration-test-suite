@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { writeFile, rm } from 'node:fs/promises';
 import { $ } from 'bun';
 import { dockerExec } from 'src/core/docker.ts';
-import { retry, sleep, fetchWithTimeout, debugLog } from 'src/core/utils.ts';
+import { retry, sleep, fetchWithTimeout, debugLog } from 'src/lib/utils.ts';
 
 export const TARGET_ADMIN_USER = 'admin';
 export const TARGET_ADMIN_PASSWORD = 'shopware';

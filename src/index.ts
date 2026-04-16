@@ -6,6 +6,6 @@ export type {
     ConnectionInfo,
     MigrationResult,
     GroupedLog,
-} from 'src/core/types.ts';
+} from 'src/types.ts';
 
 export { createEnvironment } from 'src/core/environment.ts';

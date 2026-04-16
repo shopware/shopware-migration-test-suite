@@ -16,13 +16,13 @@ import {
     TARGET_ADMIN_PASSWORD,
 } from 'src/target/setup.ts';
 import { resolveSourceSystem } from 'src/sources/registry.ts';
-import { debugLog, formatError } from 'src/core/utils.ts';
-import { environmentConfigSchema } from 'src/core/types.ts';
+import { debugLog, formatError } from 'src/lib/utils.ts';
+import { environmentConfigSchema } from 'src/types.ts';
 import type {
     EnvironmentConfig,
     Environment,
     ConnectionInfo,
-} from 'src/core/types.ts';
+} from 'src/types.ts';
 
 export async function createEnvironment(
     rawConfig: EnvironmentConfig

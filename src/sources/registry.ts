@@ -1,4 +1,4 @@
-import { GatewayTypes, SourceTypes } from 'src/core/types.ts';
+import { GatewayTypes, SourceTypes } from 'src/types.ts';
 
 export interface SourceCredentials {
     apiUsername: string;

@@ -1,4 +1,4 @@
-import { fetchWithTimeout, debugLog } from 'src/core/utils.ts';
+import { fetchWithTimeout, debugLog } from 'src/lib/utils.ts';
 
 const MIGRATION_PREFIX = '/api/_action/migration-assistant';
 
@@ -82,6 +82,7 @@ export class TargetAdminApiClient {
 
         const data = (await response.json()) as OAuthTokenResponse;
         this.token = data.access_token;
+
         debugLog('Logged in to target admin API');
     }
 
