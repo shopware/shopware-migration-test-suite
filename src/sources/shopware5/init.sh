@@ -1,0 +1,68 @@
+#!/bin/bash
+set -euo pipefail
+
+API_USERNAME="${MTS_SOURCE_API_USERNAME:-mts-api}"
+API_PASSWORD="${MTS_SOURCE_API_PASSWORD:-mts-api-password}"
+API_KEY="${MTS_SOURCE_API_KEY:-mts-api-key-12345678901234567890}"
+
+log() { echo "[shopware5-init] $*"; }
+
+# Start dockware in background and keep its PID for the final wait
+/bin/bash /entrypoint.sh &
+DOCKWARE_PID=$!
+
+log "Waiting for MySQL..."
+until mysql -uroot -proot -e "SELECT 1" >/dev/null 2>&1; do sleep 2; done
+log "MySQL ready"
+
+log "Waiting for Shopware database bootstrap..."
+until mysql -uroot -proot shopware -e "SELECT 1 FROM s_core_shops LIMIT 1" >/dev/null 2>&1; do sleep 2; done
+log "Shopware database ready"
+
+cd /var/www/html
+
+# Deactivate plugins present in the database but missing from the filesystem.
+# Dockware images may have such entries which cause boot errors on sw:plugin:refresh.
+log "Deactivating filesystem-absent plugins..."
+PLUGIN_NAMES=$(
+    find /var/www/html/engine/Shopware/Plugins/Default -mindepth 2 -maxdepth 2 -type d 2>/dev/null | xargs -I{} basename {}
+    find /var/www/html/custom/plugins -mindepth 1 -maxdepth 1 -type d 2>/dev/null | xargs -I{} basename {}
+)
+IN_CLAUSE=$(echo "$PLUGIN_NAMES" | sort -u | awk '{printf "'"'"'%s'"'"',",$0}' | sed 's/,$//')
+mysql -uroot -proot shopware \
+    -e "UPDATE s_core_plugins SET active=0, installation_date=NULL WHERE name NOT IN ($IN_CLAUSE);" \
+    2>/dev/null || true
+mysql -uroot -proot shopware \
+    -e "DELETE FROM s_core_subscribes WHERE pluginID NOT IN (SELECT id FROM s_core_plugins WHERE active=1);" \
+    2>/dev/null || true
+
+# Activate SwagMigrationConnector (already present from Dockerfile build step)
+log "Activating SwagMigrationConnector..."
+php bin/console sw:plugin:refresh
+ACTIVATE_OUT=$(php bin/console sw:plugin:activate SwagMigrationConnector 2>&1) || true
+echo "$ACTIVATE_OUT" | grep -qiE "activated|already" || { echo "$ACTIVATE_OUT"; exit 1; }
+php bin/console sw:cache:clear
+log "SwagMigrationConnector ready"
+
+# Create the API user that the migration runner will use to connect
+log "Creating API user..."
+mysql -uroot -proot shopware <<SQL
+INSERT INTO s_core_auth (roleID, localeID, username, password, encoder, apiKey, name, email, active)
+VALUES (
+    (SELECT id FROM s_core_auth_roles ORDER BY id LIMIT 1),
+    (SELECT id FROM s_core_locales ORDER BY id LIMIT 1),
+    '$API_USERNAME',
+    MD5('$API_PASSWORD'),
+    'LegacyBackendMd5',
+    '$API_KEY',
+    'MTS API User',
+    'mts@example.com',
+    1
+);
+SQL
+log "API user ready"
+
+touch /tmp/source-ready
+log "Setup complete"
+
+wait $DOCKWARE_PID
