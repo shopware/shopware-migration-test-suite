@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { TargetAdminApiClient } from 'src/target/api.ts';
-import type { MigrationLog, PremappingItem } from 'src/target/api.ts';
+import { type PremappingItem, TargetAdminApiClient } from 'src/target/api.ts';
+import type { MigrationLog } from 'src/target/api.ts';
 import { getContainerLogs } from 'src/core/docker.ts';
 import { retry, sleep, log, formatDuration } from 'src/lib/utils.ts';
 import type { ConnectionInfo, MigrationResult, GroupedLog } from 'src/types.ts';
@@ -17,9 +17,9 @@ export interface RunOptions {
 
 interface StateSnapshot {
     timestamp: string;
-    status: string;
-    finishedCount: number;
-    entityCount: number;
+    step: string;
+    progress: number;
+    total: number;
 }
 
 interface ArtifactOptions {
@@ -61,7 +61,7 @@ export async function runMigration(
             profileName: connection.sourceProfileName,
             gatewayName: connection.sourceGatewayName,
             credentials: {
-                endpoint: connection.sourceUrl,
+                endpoint: connection.sourceInternalUrl,
                 apiUser: connection.sourceApiUsername,
                 apiKey: connection.sourceApiKey,
             },
@@ -74,27 +74,33 @@ export async function runMigration(
 
         log(`Data selections: ${selectionIds.join(', ')}`);
 
-        runId = await client.startMigration(connectionId, selectionIds);
+        const premapping = await client.generatePremapping(selectionIds);
+        await client.writePremapping(autoResolvePremapping(premapping));
 
-        const premapping = await client.generatePremapping(runId);
-        await client.writePremapping(runId, premapping as PremappingItem[]);
+        await client.startMigration(selectionIds);
+
+        runId = (await client.getLatestRunId()) ?? '';
+
+        if (!runId) {
+            throw new Error('Could not determine migration run ID after start');
+        }
+
+        log(`Migration run ID: ${runId}`);
 
         log('Polling for waiting-for-approve...');
-        await pollUntilStatus(
-            client,
-            runId,
-            'waiting-for-approve',
-            stateHistory
-        );
+        await pollUntilStep(client, 'waiting-for-approve', stateHistory);
 
-        await client.finishMigration(runId);
+        await client.approveFinished();
 
-        log('Polling for finished...');
-        await pollUntilStatus(client, runId, 'finished', stateHistory);
+        log('Polling for idle...');
+        await pollUntilStep(client, 'idle', stateHistory);
 
         logs = await client.getLogs(runId);
 
-        log(`Migration finished in ${formatDuration(Date.now() - startedAt)}`);
+        log(
+            `Migration finished in ${formatDuration(Date.now() - startedAt)}`,
+            'success'
+        );
     } finally {
         await saveArtifacts({
             migrationOutputDir,
@@ -120,45 +126,44 @@ export async function runMigration(
     };
 }
 
-async function pollUntilStatus(
+async function pollUntilStep(
     client: TargetAdminApiClient,
-    runId: string,
-    targetStatus: string,
+    targetStep: string,
     stateHistory: StateSnapshot[]
 ): Promise<void> {
     await retry(
         async () => {
-            const progress = await client.getMigrationProgress(runId);
+            const state = await client.getMigrationState();
 
             const snapshot: StateSnapshot = {
                 timestamp: new Date().toISOString(),
-                status: progress.status,
-                finishedCount: progress.finishedCount,
-                entityCount: progress.entityCount,
+                step: state.step,
+                progress: state.progress,
+                total: state.total,
             };
 
             const last = stateHistory.at(-1);
 
-            if (!last || last.status !== snapshot.status) {
+            if (!last || last.step !== snapshot.step) {
                 stateHistory.push(snapshot);
                 log(
-                    `Migration status: ${snapshot.status} (${snapshot.finishedCount}/${snapshot.entityCount})`
+                    `Migration step: ${snapshot.step} (${snapshot.progress}/${snapshot.total})`
                 );
             }
 
-            if (progress.status === targetStatus) return;
+            if (state.step === targetStep) return;
 
-            if (isErrorStatus(progress.status)) {
-                throw new Error(
-                    `Migration reached error state: ${progress.status}`
-                );
+            if (state.step === 'error-resolution') {
+                await client.resumeAfterFixes();
+            }
+
+            if (state.step === 'aborting') {
+                throw new Error(`Migration reached error step: ${state.step}`);
             }
 
             await sleep(POLL_INTERVAL_MS);
 
-            throw new Error(
-                `Still ${progress.status}, waiting for ${targetStatus}`
-            );
+            throw new Error(`Still ${state.step}, waiting for ${targetStep}`);
         },
         POLL_MAX_ATTEMPTS,
         0
@@ -204,6 +209,30 @@ async function saveArtifacts(opts: ArtifactOptions): Promise<void> {
     ]);
 }
 
+export function autoResolvePremapping(
+    premapping: PremappingItem[]
+): PremappingItem[] {
+    return premapping.map((group) => {
+        const firstChoice = group.choices[0];
+
+        const resolved = group.mapping
+            .map((entry) => {
+                if (entry.destinationUuid) return entry;
+
+                if (firstChoice) {
+                    return { ...entry, destinationUuid: firstChoice.uuid };
+                }
+
+                return null;
+            })
+            .filter(
+                (entry): entry is NonNullable<typeof entry> => entry !== null
+            );
+
+        return { ...group, mapping: resolved };
+    });
+}
+
 function groupLogs(logs: MigrationLog[]): GroupedLog[] {
     const groups = new Map<string, GroupedLog>();
 
@@ -246,8 +275,4 @@ function countUnresolvedErrors(
 
     return logs.filter((l) => l.level === 'error' && !allowed.has(l.code))
         .length;
-}
-
-function isErrorStatus(status: string): boolean {
-    return ['aborted', 'failed'].includes(status);
 }
