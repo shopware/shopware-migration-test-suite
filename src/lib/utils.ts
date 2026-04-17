@@ -5,7 +5,8 @@ export function sleep(ms: number): Promise<void> {
 export async function retry<T>(
     task: () => Promise<T>,
     attempts: number,
-    delayMs: number
+    delayMs: number,
+    onRetry?: (attempt: number, lastError: Error) => void | Promise<void>
 ): Promise<T> {
     for (let attempt = 1; ; attempt += 1) {
         try {
@@ -14,6 +15,11 @@ export async function retry<T>(
             if (attempt >= attempts) {
                 throw error;
             }
+
+            await onRetry?.(
+                attempt,
+                error instanceof Error ? error : new Error(String(error))
+            );
 
             await sleep(delayMs);
         }
@@ -54,10 +60,16 @@ export function formatDuration(ms: number): string {
     return `${Math.floor(s / 60)}m ${s % 60}s`;
 }
 
-export function log(message: string): void {
-    process.stdout.write(`\x1b[38;2;8;112;255m${message}\x1b[0m\n`);
-}
+const LOG_COLORS = {
+    info: '\x1b[38;2;8;112;255m',
+    error: '\x1b[38;2;226;38;42m',
+    success: '\x1b[38;2;54;208;70m',
+} as const;
 
-export function errorLog(message: string): void {
-    process.stderr.write(`\x1b[91m${message}\x1b[0m\n`);
+export type LogType = keyof typeof LOG_COLORS;
+
+export function log(message: string, type: LogType = 'info'): void {
+    const stream = type === 'error' ? process.stderr : process.stdout;
+
+    stream.write(`${LOG_COLORS[type]}${message}\x1b[0m\n`);
 }
