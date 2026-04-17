@@ -2,7 +2,7 @@
 
 ## Overview
 
-`shopware-migration-test-suite` is a standalone TypeScript/Bun package for Shopware migration orchestration.
+`shopware-migration-test-suite` is a standalone package for Shopware migration orchestration.
 
 This repository owns the migration proof infrastructure separately from plugin acceptance tests. It boots disposable source and target environments in Docker, drives migrations through the Shopware Admin API, and stores artifacts that make runs inspectable in CI and local development.
 
@@ -229,13 +229,6 @@ The package is centered around a few core surfaces:
 |   |   |-- magento
 |   |-- target
 |   |-- types.ts
-|-- docs
-|   |-- plans
-|   |   |-- claude
-|-- .github
-|   |-- workflows
-|   |   |-- ci.yaml
-|   |   |-- compatibility.yaml
 |-- package.json
 |-- tsconfig.json
 |-- bun.lock
