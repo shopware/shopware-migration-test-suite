@@ -74,7 +74,9 @@ export async function composeUp(
     ]);
 
     if (exitCode !== 0) {
-        throw new Error(`docker compose up failed (exit ${exitCode})\n${stderr}`);
+        throw new Error(
+            `docker compose up failed (exit ${exitCode})\n${stderr}`
+        );
     }
 }
 

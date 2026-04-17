@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { writeFile, rm } from 'node:fs/promises';
 import { $ } from 'bun';
 import { dockerExec } from 'src/core/docker.ts';
-import { retry, sleep, fetchWithTimeout, log } from 'src/lib/utils.ts';
+import { retry, sleep, fetchWithTimeout, log, ANSI } from 'src/lib/utils.ts';
 
 export const TARGET_ADMIN_USER = 'admin';
 export const TARGET_ADMIN_PASSWORD = 'shopware';
@@ -16,6 +16,7 @@ async function assertContainerRunning(
         await $`docker inspect --format {{.State.Status}} ${containerName}`
             .quiet()
             .nothrow();
+
     const status = result.stdout.toString().trim();
 
     if (status !== 'running') {
@@ -29,8 +30,6 @@ export async function waitForTargetApi(
     baseUrl: string,
     containerName: string
 ): Promise<void> {
-    log('Waiting for target API...');
-
     await retry(
         async () => {
             await assertContainerRunning(containerName, 'Target');
@@ -38,21 +37,17 @@ export async function waitForTargetApi(
         },
         120,
         5_000,
-        async (attempt, lastError) => {
+        (attempt) => {
             if (attempt % 6 === 0) {
-                log(
-                    `  target API still starting... (${attempt * 5}s) — ${lastError?.message ?? '?'}`
-                );
+                log(`  Target API starting... (${attempt * 5}s)`);
             }
         }
     );
 
-    log('Target API ready', 'success');
+    log(`  ${ANSI.green}✓${ANSI.reset} Target API ready`);
 }
 
 export async function waitForSourceReady(containerName: string): Promise<void> {
-    log('Waiting for source to be ready...');
-
     await retry(
         async () => {
             await assertContainerRunning(containerName, 'Source');
@@ -70,19 +65,17 @@ export async function waitForSourceReady(containerName: string): Promise<void> {
         5_000,
         (attempt) => {
             if (attempt % 6 === 0) {
-                log(`  source still initializing... (${attempt * 5}s)`);
+                log(`  Source initializing... (${attempt * 5}s)`);
             }
         }
     );
 
-    log('Source ready', 'success');
+    log(`  ${ANSI.green}✓${ANSI.reset} Source ready`);
 }
 
 export async function waitForTargetConsole(
     containerName: string
 ): Promise<void> {
-    log('Waiting for target console...');
-
     await retry(
         async () => {
             const result = await dockerExec(
@@ -90,14 +83,13 @@ export async function waitForTargetConsole(
                 'cd /var/www/html && php bin/console about'
             );
 
-            if (result.exitCode !== 0)
+            if (result.exitCode !== 0) {
                 throw new Error(`Console not ready: ${result.stderr}`);
+            }
         },
         30,
         5_000
     );
-
-    log('Target console ready', 'success');
 }
 
 export interface PluginConfig {
@@ -112,11 +104,10 @@ export async function installPlugin(
 ): Promise<void> {
     const zipPath =
         plugin.localPath ?? (await fetchPluginZip(plugin.name, plugin.version));
+
     const ownedZip = !plugin.localPath;
 
     try {
-        log(`Installing plugin ${plugin.name}@${plugin.version}...`);
-
         const containerZipPath = `/tmp/${plugin.name}-${plugin.version}.zip`;
 
         const cpResult =
@@ -166,7 +157,9 @@ export async function installPlugin(
             );
         }
 
-        log(`Plugin ${plugin.name} installed and active`, 'success');
+        log(
+            `  ${ANSI.green}✓${ANSI.reset} Installed ${plugin.name} ${plugin.version}`
+        );
     } finally {
         if (ownedZip) {
             await rm(zipPath, { force: true });
@@ -177,7 +170,7 @@ export async function installPlugin(
 async function fetchPluginZip(name: string, version: string): Promise<string> {
     const url = `https://github.com/shopware/${name}/releases/download/${version}/${name}.zip`;
 
-    log(`Fetching plugin zip from ${url}`);
+    log(`  ${ANSI.yellow}…${ANSI.reset} Fetching plugin zip`);
 
     const response = await fetchWithTimeout(url, 60_000);
 
@@ -189,6 +182,7 @@ async function fetchPluginZip(name: string, version: string): Promise<string> {
 
     const buffer = await response.arrayBuffer();
     const dest = join(tmpdir(), `${name}-${version}.zip`);
+
     await writeFile(dest, Buffer.from(buffer));
 
     return dest;
@@ -197,14 +191,10 @@ async function fetchPluginZip(name: string, version: string): Promise<string> {
 export async function startMessengerConsumer(
     containerName: string
 ): Promise<void> {
-    log('Starting messenger consumer...');
-
     await dockerExec(
         containerName,
         'nohup php /var/www/html/bin/console messenger:consume async --time-limit=3600 > /tmp/messenger.log 2>&1 &'
     );
 
     await sleep(2_000);
-
-    log('Messenger consumer started', 'success');
 }

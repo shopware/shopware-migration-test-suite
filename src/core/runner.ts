@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { type PremappingItem, TargetAdminApiClient } from 'src/target/api.ts';
 import type { MigrationLog } from 'src/target/api.ts';
 import { getContainerLogs } from 'src/core/docker.ts';
-import { retry, sleep, log, formatDuration } from 'src/lib/utils.ts';
+import { retry, sleep, log, ANSI, sectionHeader } from 'src/lib/utils.ts';
 import type { ConnectionInfo, MigrationResult, GroupedLog } from 'src/types.ts';
 
 const POLL_INTERVAL_MS = 5_000;
@@ -61,6 +61,9 @@ export async function runMigration(
     let logs: MigrationLog[] = [];
 
     try {
+        log(sectionHeader('Migration'));
+        log(`  ${ANSI.yellow}…${ANSI.reset} Processing records`);
+
         await client.login();
 
         const connectionId = await client.createConnection({
@@ -79,8 +82,6 @@ export async function runMigration(
         const dataSelections = await client.getDataSelections(connectionId);
         const selectionIds = dataSelections.map((s) => s.id);
 
-        log(`Data selections: ${selectionIds.join(', ')}`);
-
         const premapping = await client.generatePremapping(selectionIds);
         await client.writePremapping(autoResolvePremapping(premapping));
 
@@ -89,29 +90,24 @@ export async function runMigration(
         runId = await retry(
             async () => {
                 const id = await client.getLatestRunId();
-                if (!id) throw new Error('Run not yet persisted');
+
+                if (!id) {
+                    throw new Error('Run not yet persisted');
+                }
+
                 return id;
             },
             10,
             1_000
         );
 
-        log(`Migration run ID: ${runId}`);
-
-        log('Polling for waiting-for-approve...');
         await pollUntilStep(client, STEP.WAITING_FOR_APPROVE, stateHistory);
 
         await client.approveFinished();
 
-        log('Polling for idle...');
         await pollUntilStep(client, STEP.IDLE, stateHistory);
 
         logs = await client.getLogs(runId);
-
-        log(
-            `Migration finished in ${formatDuration(Date.now() - startedAt)}`,
-            'success'
-        );
     } finally {
         await saveArtifacts({
             migrationOutputDir,
@@ -129,6 +125,7 @@ export async function runMigration(
         success: unresolvedErrors === 0,
         unresolvedErrors,
         runId,
+        elapsedMs: Date.now() - startedAt,
         artifacts: {
             groupedLogs,
             rawLogsPath: join(migrationOutputDir, 'raw-logs.txt'),
@@ -155,11 +152,21 @@ async function pollUntilStep(
 
             const last = stateHistory.at(-1);
 
-            if (!last || last.step !== snapshot.step) {
+            const isNewStep = !last || last.step !== snapshot.step;
+
+            if (isNewStep) {
                 stateHistory.push(snapshot);
-                log(
-                    `Migration step: ${snapshot.step} (${snapshot.progress}/${snapshot.total})`
-                );
+
+                if (snapshot.step !== STEP.IDLE) {
+                    const resumed =
+                        snapshot.step === STEP.ERROR_RESOLUTION
+                            ? ` ${ANSI.dim}(resumed)${ANSI.reset}`
+                            : '';
+
+                    log(
+                        `    ${snapshot.step.padEnd(20)} ${String(snapshot.progress).padStart(3)} / ${snapshot.total}${resumed}`
+                    );
+                }
             }
 
             if (state.step === targetStep) return;
@@ -201,11 +208,7 @@ async function saveArtifacts(opts: ArtifactOptions): Promise<void> {
         ),
         writeFile(
             join(migrationOutputDir, 'raw-logs.txt'),
-            logs
-                .map(
-                    (l) => `[${l.level}] ${l.code} ${JSON.stringify(l.params)}`
-                )
-                .join('\n')
+            logs.map((l) => `[${l.level}] ${l.code} ${l.entityName}`).join('\n')
         ),
         saveContainerLog(
             infraOutputDir,
@@ -248,7 +251,7 @@ function groupLogs(logs: MigrationLog[]): GroupedLog[] {
     const groups = new Map<string, GroupedLog>();
 
     for (const log of logs) {
-        const key = `${log.code}|${log.entity ?? ''}|${log.level}`;
+        const key = `${log.code}|${log.entityName ?? ''}|${log.level}`;
         const existing = groups.get(key);
 
         if (existing) {
@@ -257,7 +260,7 @@ function groupLogs(logs: MigrationLog[]): GroupedLog[] {
             groups.set(key, {
                 code: log.code,
                 count: 1,
-                entity: log.entity,
+                entity: log.entityName,
                 level: log.level,
             });
         }

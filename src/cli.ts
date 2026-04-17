@@ -1,7 +1,13 @@
 import { parseArgs } from 'node:util';
 import { createEnvironment } from 'src/index.ts';
 import { runMigration } from 'src/core/runner.ts';
-import { formatError, log } from 'src/lib/utils.ts';
+import {
+    formatError,
+    formatDuration,
+    log,
+    ANSI,
+    sectionHeader,
+} from 'src/lib/utils.ts';
 
 const { values } = parseArgs({
     args: process.argv.slice(2),
@@ -72,13 +78,20 @@ async function main(): Promise<void> {
             outputDir,
         });
 
-        const type = result.success ? 'success' : 'error';
+        log(sectionHeader('Result'));
 
-        log(`\nMigration ${result.success ? 'PASSED' : 'FAILED'}`, type);
-        log(`  Run ID:            ${result.runId}`, type);
-        log(`  Unresolved errors: ${result.unresolvedErrors}`, type);
-        log(`  State history:     ${result.artifacts.stateHistoryPath}`, type);
-        log(`  Raw logs:          ${result.artifacts.rawLogsPath}`, type);
+        const statusColor = result.success ? ANSI.green : ANSI.red;
+        const statusText = result.success ? 'SUCCESS' : 'FAILURE';
+        log(`  ${statusColor}${ANSI.bold}${statusText}${ANSI.reset}`);
+        log(`  ${'Duration:'.padEnd(19)}${formatDuration(result.elapsedMs)}`);
+        log(`  ${'Run ID:'.padEnd(19)}${result.runId}`);
+        log(`  ${'Unresolved errors:'.padEnd(19)}${result.unresolvedErrors}`);
+
+        log(sectionHeader('Artifacts'));
+        log(
+            `  ${'state-history'.padEnd(13)}  ${result.artifacts.stateHistoryPath}`
+        );
+        log(`  ${'raw-logs'.padEnd(13)}  ${result.artifacts.rawLogsPath}`);
 
         if (!result.success) {
             process.exitCode = 1;

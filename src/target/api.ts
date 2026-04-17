@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { fetchWithTimeout, log } from 'src/lib/utils.ts';
+import { fetchWithTimeout } from 'src/lib/utils.ts';
 
 const MIGRATION_PREFIX = '/api/_action/migration';
 
@@ -41,8 +41,7 @@ export interface MigrationLog {
     runId: string;
     level: string;
     code: string;
-    params: Record<string, unknown>;
-    entity: string | null;
+    entityName: string | null;
 }
 
 export class TargetAdminApiClient {
@@ -79,8 +78,6 @@ export class TargetAdminApiClient {
 
         const data = (await response.json()) as OAuthTokenResponse;
         this.token = data.access_token;
-
-        log('Logged in to target admin API', 'success');
     }
 
     private get authHeaders(): Record<string, string> {
@@ -134,8 +131,6 @@ export class TargetAdminApiClient {
             }
         );
 
-        log(`Connection created: ${connectionId}`);
-
         await this.selectConnection(connectionId);
 
         return connectionId;
@@ -165,8 +160,6 @@ export class TargetAdminApiClient {
         await this.request('POST', `${MIGRATION_PREFIX}/check-connection`, {
             connectionId,
         });
-
-        log('Connection credentials OK', 'success');
     }
 
     async getDataSelections(connectionId: string): Promise<DataSelection[]> {
@@ -196,8 +189,6 @@ export class TargetAdminApiClient {
         await this.request('POST', `${MIGRATION_PREFIX}/start-migration`, {
             dataSelectionNames,
         });
-
-        log('Migration started', 'success');
     }
 
     async getLatestRunId(): Promise<string | null> {
@@ -222,8 +213,6 @@ export class TargetAdminApiClient {
 
     async approveFinished(): Promise<void> {
         await this.request('POST', `${MIGRATION_PREFIX}/approve-finished`);
-
-        log('Migration approved', 'success');
     }
 
     async resumeAfterFixes(): Promise<void> {

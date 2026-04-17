@@ -70,6 +70,7 @@ export interface MigrationResult {
     success: boolean;
     unresolvedErrors: number;
     runId: string;
+    elapsedMs: number;
     artifacts: {
         groupedLogs: GroupedLog[];
         rawLogsPath: string;

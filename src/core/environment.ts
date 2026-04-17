@@ -4,7 +4,6 @@ import {
     composeUp,
     composeDown,
     getContainerPort,
-    getContainerLogs,
     removeComposeFile,
 } from 'src/core/docker.ts';
 import {
@@ -17,7 +16,13 @@ import {
     TARGET_ADMIN_PASSWORD,
 } from 'src/target/setup.ts';
 import { resolveSourceSystem } from 'src/sources/registry.ts';
-import { log, formatError } from 'src/lib/utils.ts';
+import {
+    log,
+    formatError,
+    ANSI,
+    printBox,
+    sectionHeader,
+} from 'src/lib/utils.ts';
 import { environmentConfigSchema } from 'src/types.ts';
 import type {
     EnvironmentConfig,
@@ -39,9 +44,12 @@ export async function createEnvironment(
     const sourceContainerName = `mts-source-${runId}`;
     const targetContainerName = `mts-target-${runId}`;
 
-    log(
-        `Creating environment [run=${runId}] source=${config.source.type}:${config.source.version} target=${config.target.version}`
-    );
+    printBox([
+        `Migration Run #${runId}`,
+        `${config.source.type}  ${config.source.version}  ->  ${config.target.version}`,
+    ]);
+
+    log(sectionHeader('Environment'));
 
     const composePath = await writeComposeFile({
         projectName,
@@ -54,7 +62,7 @@ export async function createEnvironment(
     });
 
     const teardown = async () => {
-        log('Tearing down environment');
+        log('\nTearing down environment...');
 
         await composeDown(composePath, projectName);
         await removeComposeFile(composePath);
@@ -63,9 +71,8 @@ export async function createEnvironment(
     onTeardownReady?.(teardown);
 
     try {
-        log('Building source image and starting containers...');
         await composeUp(composePath, projectName);
-        log('Containers started', 'success');
+        log(`  ${ANSI.green}✓${ANSI.reset} Containers started`);
 
         const [sourcePort, targetPort] = await Promise.all([
             getContainerPort(sourceContainerName, 80),
@@ -101,20 +108,11 @@ export async function createEnvironment(
             sourceApiUsername: credentials.apiUsername,
         };
 
-        log('Environment ready', 'success');
+        log(`  ${ANSI.green}✓${ANSI.reset} Environment ready`);
 
         return { connection, teardown };
     } catch (error) {
         log(`Environment setup failed: ${formatError(error)}`, 'error');
-
-        await Promise.allSettled([
-            getContainerLogs(sourceContainerName).then((l) => {
-                log(`\n--- source container logs ---\n${l}\n---`);
-            }),
-            getContainerLogs(targetContainerName).then((l) => {
-                log(`\n--- target container logs ---\n${l}\n---`);
-            }),
-        ]);
 
         await teardown().catch(() => {});
 
