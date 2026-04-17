@@ -68,10 +68,13 @@ export async function composeUp(
         { stdout: 'pipe', stderr: 'pipe' }
     );
 
-    const exitCode = await proc.exited;
+    const [exitCode, stderr] = await Promise.all([
+        proc.exited,
+        new Response(proc.stderr).text(),
+    ]);
 
     if (exitCode !== 0) {
-        throw new Error(`docker compose up failed (exit ${exitCode})`);
+        throw new Error(`docker compose up failed (exit ${exitCode})\n${stderr}`);
     }
 }
 

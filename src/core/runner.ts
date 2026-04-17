@@ -9,6 +9,13 @@ import type { ConnectionInfo, MigrationResult, GroupedLog } from 'src/types.ts';
 const POLL_INTERVAL_MS = 5_000;
 const POLL_MAX_ATTEMPTS = 360; // 30 minutes max
 
+const STEP = {
+    IDLE: 'idle',
+    ERROR_RESOLUTION: 'error-resolution',
+    WAITING_FOR_APPROVE: 'waiting-for-approve',
+    ABORTING: 'aborting',
+} as const;
+
 export interface RunOptions {
     connection: ConnectionInfo;
     outputDir: string;
@@ -79,21 +86,25 @@ export async function runMigration(
 
         await client.startMigration(selectionIds);
 
-        runId = (await client.getLatestRunId()) ?? '';
-
-        if (!runId) {
-            throw new Error('Could not determine migration run ID after start');
-        }
+        runId = await retry(
+            async () => {
+                const id = await client.getLatestRunId();
+                if (!id) throw new Error('Run not yet persisted');
+                return id;
+            },
+            10,
+            1_000
+        );
 
         log(`Migration run ID: ${runId}`);
 
         log('Polling for waiting-for-approve...');
-        await pollUntilStep(client, 'waiting-for-approve', stateHistory);
+        await pollUntilStep(client, STEP.WAITING_FOR_APPROVE, stateHistory);
 
         await client.approveFinished();
 
         log('Polling for idle...');
-        await pollUntilStep(client, 'idle', stateHistory);
+        await pollUntilStep(client, STEP.IDLE, stateHistory);
 
         logs = await client.getLogs(runId);
 
@@ -153,11 +164,11 @@ async function pollUntilStep(
 
             if (state.step === targetStep) return;
 
-            if (state.step === 'error-resolution') {
+            if (state.step === STEP.ERROR_RESOLUTION) {
                 await client.resumeAfterFixes();
             }
 
-            if (state.step === 'aborting') {
+            if (state.step === STEP.ABORTING) {
                 throw new Error(`Migration reached error step: ${state.step}`);
             }
 

@@ -159,8 +159,6 @@ export class TargetAdminApiClient {
             `/api/swag-migration-general-setting/${settingId}`,
             { selectedConnectionId: connectionId }
         );
-
-        log(`Connection ${connectionId} selected`);
     }
 
     async checkConnection(connectionId: string): Promise<void> {

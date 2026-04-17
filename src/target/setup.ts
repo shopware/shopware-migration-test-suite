@@ -8,6 +8,23 @@ import { retry, sleep, fetchWithTimeout, log } from 'src/lib/utils.ts';
 export const TARGET_ADMIN_USER = 'admin';
 export const TARGET_ADMIN_PASSWORD = 'shopware';
 
+async function assertContainerRunning(
+    containerName: string,
+    label: string
+): Promise<void> {
+    const result =
+        await $`docker inspect --format {{.State.Status}} ${containerName}`
+            .quiet()
+            .nothrow();
+    const status = result.stdout.toString().trim();
+
+    if (status !== 'running') {
+        throw new Error(
+            `${label} container exited unexpectedly (status: ${status})`
+        );
+    }
+}
+
 export async function waitForTargetApi(
     baseUrl: string,
     containerName: string
@@ -16,17 +33,7 @@ export async function waitForTargetApi(
 
     await retry(
         async () => {
-            const status =
-                await $`docker inspect --format {{.State.Status}} ${containerName}`
-                    .quiet()
-                    .nothrow();
-
-            if (status.stdout.toString().trim() !== 'running') {
-                throw new Error(
-                    `Target container exited unexpectedly (status: ${status.stdout.toString().trim()})`
-                );
-            }
-
+            await assertContainerRunning(containerName, 'Target');
             await fetchWithTimeout(`${baseUrl}/api/_info/version`, 5_000);
         },
         120,
@@ -48,16 +55,7 @@ export async function waitForSourceReady(containerName: string): Promise<void> {
 
     await retry(
         async () => {
-            const status =
-                await $`docker inspect --format {{.State.Status}} ${containerName}`
-                    .quiet()
-                    .nothrow();
-
-            if (status.stdout.toString().trim() !== 'running') {
-                throw new Error(
-                    `Source container exited unexpectedly (status: ${status.stdout.toString().trim()})`
-                );
-            }
+            await assertContainerRunning(containerName, 'Source');
 
             const result =
                 await $`docker exec ${containerName} test -f /tmp/source-ready`
