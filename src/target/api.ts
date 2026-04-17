@@ -1,6 +1,7 @@
+import { randomBytes } from 'node:crypto';
 import { fetchWithTimeout, log } from 'src/lib/utils.ts';
 
-const MIGRATION_PREFIX = '/api/_action/migration-assistant';
+const MIGRATION_PREFIX = '/api/_action/migration';
 
 interface OAuthTokenResponse {
     access_token: string;
@@ -20,23 +21,19 @@ export interface DataSelection {
 }
 
 export interface PremappingItem {
-    group: string;
+    entity: string;
     mapping: Array<{
         sourceId: string;
         description: string;
-        destinationUuids: string[];
+        destinationUuid: string;
     }>;
-    possibleEntities: Array<{
-        previousIdentifier: string;
-        description: string;
-    }>;
+    choices: Array<{ uuid: string; description: string }>;
 }
 
-export interface MigrationProgress {
-    runId: string;
-    status: string;
-    finishedCount: number;
-    entityCount: number;
+export interface MigrationState {
+    step: string;
+    progress: number;
+    total: number;
 }
 
 export interface MigrationLog {
@@ -83,7 +80,7 @@ export class TargetAdminApiClient {
         const data = (await response.json()) as OAuthTokenResponse;
         this.token = data.access_token;
 
-        log('Logged in to target admin API');
+        log('Logged in to target admin API', 'success');
     }
 
     private get authHeaders(): Record<string, string> {
@@ -98,7 +95,7 @@ export class TargetAdminApiClient {
     }
 
     private async request<T>(
-        method: 'GET' | 'POST',
+        method: 'GET' | 'POST' | 'PATCH',
         path: string,
         body?: unknown
     ): Promise<T> {
@@ -123,27 +120,55 @@ export class TargetAdminApiClient {
     }
 
     async createConnection(params: ConnectionParams): Promise<string> {
-        const data = await this.request<{ id: string }>(
-            'POST',
-            `${MIGRATION_PREFIX}/connection/create`,
-            params
-        );
+        const connectionId = randomBytes(16).toString('hex');
 
-        log(`Connection created: ${data.id}`);
-
-        return data.id;
-    }
-
-    async checkConnection(connectionId: string): Promise<void> {
         await this.request(
             'POST',
-            `${MIGRATION_PREFIX}/connection/check-credentials`,
+            `${MIGRATION_PREFIX}/create-new-connection`,
             {
                 connectionId,
+                connectionName: params.connectionName,
+                profileName: params.profileName,
+                gatewayName: params.gatewayName,
+                credentialFields: params.credentials,
             }
         );
 
-        log('Connection credentials OK');
+        log(`Connection created: ${connectionId}`);
+
+        await this.selectConnection(connectionId);
+
+        return connectionId;
+    }
+
+    private async selectConnection(connectionId: string): Promise<void> {
+        const settings = await this.request<{ data: Array<{ id: string }> }>(
+            'POST',
+            '/api/search/swag-migration-general-setting',
+            { limit: 1 }
+        );
+
+        const settingId = settings.data[0]?.id;
+
+        if (!settingId) {
+            throw new Error('No migration general setting found');
+        }
+
+        await this.request(
+            'PATCH',
+            `/api/swag-migration-general-setting/${settingId}`,
+            { selectedConnectionId: connectionId }
+        );
+
+        log(`Connection ${connectionId} selected`);
+    }
+
+    async checkConnection(connectionId: string): Promise<void> {
+        await this.request('POST', `${MIGRATION_PREFIX}/check-connection`, {
+            connectionId,
+        });
+
+        log('Connection credentials OK', 'success');
     }
 
     async getDataSelections(connectionId: string): Promise<DataSelection[]> {
@@ -153,54 +178,58 @@ export class TargetAdminApiClient {
         );
     }
 
-    async generatePremapping(runId: string): Promise<PremappingItem[]> {
+    async generatePremapping(
+        dataSelectionIds: string[]
+    ): Promise<PremappingItem[]> {
         return this.request<PremappingItem[]>(
             'POST',
             `${MIGRATION_PREFIX}/generate-premapping`,
-            {
-                runId,
-            }
+            { dataSelectionIds }
         );
     }
 
-    async writePremapping(
-        runId: string,
-        premapping: PremappingItem[]
-    ): Promise<void> {
+    async writePremapping(premapping: PremappingItem[]): Promise<void> {
         await this.request('POST', `${MIGRATION_PREFIX}/write-premapping`, {
-            runId,
             premapping,
         });
     }
 
-    async startMigration(
-        connectionId: string,
-        dataSelectionIds: string[]
-    ): Promise<string> {
-        const data = await this.request<{ runId: string }>(
-            'POST',
-            `${MIGRATION_PREFIX}/process/start`,
-            { connectionId, dataSelection: dataSelectionIds }
-        );
-
-        log(`Migration started: run ${data.runId}`);
-
-        return data.runId;
-    }
-
-    async getMigrationProgress(runId: string): Promise<MigrationProgress> {
-        return this.request<MigrationProgress>(
-            'GET',
-            `${MIGRATION_PREFIX}/process/status?runId=${runId}`
-        );
-    }
-
-    async finishMigration(runId: string): Promise<void> {
-        await this.request('POST', `${MIGRATION_PREFIX}/process/finish`, {
-            runId,
+    async startMigration(dataSelectionNames: string[]): Promise<void> {
+        await this.request('POST', `${MIGRATION_PREFIX}/start-migration`, {
+            dataSelectionNames,
         });
 
-        log('Migration approved/finished');
+        log('Migration started', 'success');
+    }
+
+    async getLatestRunId(): Promise<string | null> {
+        const result = await this.request<{ data: Array<{ id: string }> }>(
+            'POST',
+            '/api/search/swag-migration-run',
+            {
+                limit: 1,
+                sort: [{ field: 'createdAt', order: 'DESC' }],
+            }
+        );
+
+        return result.data[0]?.id ?? null;
+    }
+
+    async getMigrationState(): Promise<MigrationState> {
+        return this.request<MigrationState>(
+            'GET',
+            `${MIGRATION_PREFIX}/get-state`
+        );
+    }
+
+    async approveFinished(): Promise<void> {
+        await this.request('POST', `${MIGRATION_PREFIX}/approve-finished`);
+
+        log('Migration approved', 'success');
+    }
+
+    async resumeAfterFixes(): Promise<void> {
+        await this.request('POST', `${MIGRATION_PREFIX}/resume-after-fixes`);
     }
 
     async getLogs(runId: string): Promise<MigrationLog[]> {
