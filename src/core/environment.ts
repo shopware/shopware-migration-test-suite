@@ -4,6 +4,7 @@ import {
     composeUp,
     composeDown,
     getContainerPort,
+    getContainerLogs,
     removeComposeFile,
 } from 'src/core/docker.ts';
 import {
@@ -25,7 +26,8 @@ import type {
 } from 'src/types.ts';
 
 export async function createEnvironment(
-    rawConfig: EnvironmentConfig
+    rawConfig: EnvironmentConfig,
+    onTeardownReady?: (teardown: () => Promise<void>) => void
 ): Promise<Environment> {
     const config = environmentConfigSchema.parse(rawConfig);
     const source = resolveSourceSystem(config.source.type);
@@ -58,8 +60,12 @@ export async function createEnvironment(
         await removeComposeFile(composePath);
     };
 
+    onTeardownReady?.(teardown);
+
     try {
+        log('Building source image and starting containers...');
         await composeUp(composePath, projectName);
+        log('Containers started', 'success');
 
         const [sourcePort, targetPort] = await Promise.all([
             getContainerPort(sourceContainerName, 80),
@@ -70,7 +76,7 @@ export async function createEnvironment(
         const targetUrl = `http://localhost:${targetPort}`;
 
         await Promise.all([
-            waitForTargetApi(targetUrl),
+            waitForTargetApi(targetUrl, targetContainerName),
             waitForSourceReady(sourceContainerName),
         ]);
 
@@ -82,6 +88,7 @@ export async function createEnvironment(
 
         const connection: ConnectionInfo = {
             sourceUrl,
+            sourceInternalUrl: `http://${sourceContainerName}:80`,
             targetUrl,
             targetAdminUser: TARGET_ADMIN_USER,
             targetAdminPassword: TARGET_ADMIN_PASSWORD,
@@ -94,11 +101,20 @@ export async function createEnvironment(
             sourceApiUsername: credentials.apiUsername,
         };
 
-        log('Environment ready');
+        log('Environment ready', 'success');
 
         return { connection, teardown };
     } catch (error) {
-        log(`Environment setup failed: ${formatError(error)}`);
+        log(`Environment setup failed: ${formatError(error)}`, 'error');
+
+        await Promise.allSettled([
+            getContainerLogs(sourceContainerName).then((l) => {
+                log(`\n--- source container logs ---\n${l}\n---`);
+            }),
+            getContainerLogs(targetContainerName).then((l) => {
+                log(`\n--- target container logs ---\n${l}\n---`);
+            }),
+        ]);
 
         await teardown().catch(() => {});
 

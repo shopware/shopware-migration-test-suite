@@ -42,6 +42,7 @@ export interface EnvironmentConfig {
 
 export interface ConnectionInfo {
     sourceUrl: string;
+    sourceInternalUrl: string;
     targetUrl: string;
     targetAdminUser: string;
     targetAdminPassword: string;
