@@ -1,7 +1,7 @@
 import { parseArgs } from 'node:util';
 import { createEnvironment } from 'src/index.ts';
 import { runMigration } from 'src/core/runner.ts';
-import { formatError, log, errorLog } from 'src/lib/utils.ts';
+import { formatError, log } from 'src/lib/utils.ts';
 
 const { values } = parseArgs({
     args: process.argv.slice(2),
@@ -12,6 +12,16 @@ const { values } = parseArgs({
         output: { type: 'string' },
     },
 });
+
+let activeTeardown: (() => Promise<void>) | undefined;
+
+process.on('SIGINT', () => void cleanup(130));
+process.on('SIGTERM', () => void cleanup(143));
+
+async function cleanup(exitCode: number): Promise<never> {
+    await activeTeardown?.().catch(() => {});
+    process.exit(exitCode);
+}
 
 function parseColonPair(
     flag: string,
@@ -42,14 +52,19 @@ async function main(): Promise<void> {
 
     const outputDir = values.output ?? './output';
 
-    const environment = await createEnvironment({
-        source: { type: sourceType as never, version: sourceVersion },
-        target: {
-            version: values.target,
-            plugin: { name: pluginName, version: pluginVersion },
+    const environment = await createEnvironment(
+        {
+            source: { type: sourceType as never, version: sourceVersion },
+            target: {
+                version: values.target,
+                plugin: { name: pluginName, version: pluginVersion },
+            },
+            outputDir,
         },
-        outputDir,
-    });
+        (teardown) => {
+            activeTeardown = teardown;
+        }
+    );
 
     try {
         const result = await runMigration({
@@ -57,21 +72,24 @@ async function main(): Promise<void> {
             outputDir,
         });
 
-        log(`\nMigration ${result.success ? 'PASSED' : 'FAILED'}`);
-        log(`  Run ID:            ${result.runId}`);
-        log(`  Unresolved errors: ${result.unresolvedErrors}`);
-        log(`  State history:     ${result.artifacts.stateHistoryPath}`);
-        log(`  Raw logs:          ${result.artifacts.rawLogsPath}`);
+        const type = result.success ? 'success' : 'error';
+
+        log(`\nMigration ${result.success ? 'PASSED' : 'FAILED'}`, type);
+        log(`  Run ID:            ${result.runId}`, type);
+        log(`  Unresolved errors: ${result.unresolvedErrors}`, type);
+        log(`  State history:     ${result.artifacts.stateHistoryPath}`, type);
+        log(`  Raw logs:          ${result.artifacts.rawLogsPath}`, type);
 
         if (!result.success) {
             process.exitCode = 1;
         }
     } finally {
         await environment.teardown();
+        activeTeardown = undefined;
     }
 }
 
 main().catch((error) => {
-    errorLog(`Fatal: ${formatError(error)}`);
+    log(`Fatal: ${formatError(error)}`, 'error');
     process.exitCode = 1;
 });
