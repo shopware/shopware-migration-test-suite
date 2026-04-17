@@ -65,7 +65,7 @@ export async function composeUp(
             '--force-recreate',
             '--build',
         ],
-        { stdout: 'inherit', stderr: 'inherit' }
+        { stdout: 'pipe', stderr: 'pipe' }
     );
 
     const exitCode = await proc.exited;
@@ -98,7 +98,7 @@ export async function dockerExec(
     containerName: string,
     command: string
 ): Promise<ExecutionResult> {
-    const result = await $`docker exec ${containerName} bash -lc ${command}`
+    const result = await $`docker exec ${containerName} bash -c ${command}`
         .quiet()
         .nothrow();
 
