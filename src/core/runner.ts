@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { TargetAdminApiClient } from 'src/target/api.ts';
 import type { MigrationLog, PremappingItem } from 'src/target/api.ts';
 import { getContainerLogs } from 'src/core/docker.ts';
-import { retry, sleep, debugLog, formatDuration } from 'src/lib/utils.ts';
+import { retry, sleep, log, formatDuration } from 'src/lib/utils.ts';
 import type { ConnectionInfo, MigrationResult, GroupedLog } from 'src/types.ts';
 
 const POLL_INTERVAL_MS = 5_000;
@@ -72,14 +72,14 @@ export async function runMigration(
         const dataSelections = await client.getDataSelections(connectionId);
         const selectionIds = dataSelections.map((s) => s.id);
 
-        debugLog(`Data selections: ${selectionIds.join(', ')}`);
+        log(`Data selections: ${selectionIds.join(', ')}`);
 
         runId = await client.startMigration(connectionId, selectionIds);
 
         const premapping = await client.generatePremapping(runId);
         await client.writePremapping(runId, premapping as PremappingItem[]);
 
-        debugLog('Polling for waiting-for-approve...');
+        log('Polling for waiting-for-approve...');
         await pollUntilStatus(
             client,
             runId,
@@ -89,14 +89,12 @@ export async function runMigration(
 
         await client.finishMigration(runId);
 
-        debugLog('Polling for finished...');
+        log('Polling for finished...');
         await pollUntilStatus(client, runId, 'finished', stateHistory);
 
         logs = await client.getLogs(runId);
 
-        debugLog(
-            `Migration finished in ${formatDuration(Date.now() - startedAt)}`
-        );
+        log(`Migration finished in ${formatDuration(Date.now() - startedAt)}`);
     } finally {
         await saveArtifacts({
             migrationOutputDir,
@@ -143,7 +141,7 @@ async function pollUntilStatus(
 
             if (!last || last.status !== snapshot.status) {
                 stateHistory.push(snapshot);
-                debugLog(
+                log(
                     `Migration status: ${snapshot.status} (${snapshot.finishedCount}/${snapshot.entityCount})`
                 );
             }

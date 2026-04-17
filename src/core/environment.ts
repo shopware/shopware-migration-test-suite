@@ -16,7 +16,7 @@ import {
     TARGET_ADMIN_PASSWORD,
 } from 'src/target/setup.ts';
 import { resolveSourceSystem } from 'src/sources/registry.ts';
-import { debugLog, formatError } from 'src/lib/utils.ts';
+import { log, formatError } from 'src/lib/utils.ts';
 import { environmentConfigSchema } from 'src/types.ts';
 import type {
     EnvironmentConfig,
@@ -37,7 +37,7 @@ export async function createEnvironment(
     const sourceContainerName = `mts-source-${runId}`;
     const targetContainerName = `mts-target-${runId}`;
 
-    debugLog(
+    log(
         `Creating environment [run=${runId}] source=${config.source.type}:${config.source.version} target=${config.target.version}`
     );
 
@@ -52,7 +52,7 @@ export async function createEnvironment(
     });
 
     const teardown = async () => {
-        debugLog('Tearing down environment');
+        log('Tearing down environment');
 
         await composeDown(composePath, projectName);
         await removeComposeFile(composePath);
@@ -94,11 +94,11 @@ export async function createEnvironment(
             sourceApiUsername: credentials.apiUsername,
         };
 
-        debugLog('Environment ready');
+        log('Environment ready');
 
         return { connection, teardown };
     } catch (error) {
-        debugLog(`Environment setup failed: ${formatError(error)}`);
+        log(`Environment setup failed: ${formatError(error)}`);
 
         await teardown().catch(() => {});
 

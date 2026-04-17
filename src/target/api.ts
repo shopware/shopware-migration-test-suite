@@ -1,4 +1,4 @@
-import { fetchWithTimeout, debugLog } from 'src/lib/utils.ts';
+import { fetchWithTimeout, log } from 'src/lib/utils.ts';
 
 const MIGRATION_PREFIX = '/api/_action/migration-assistant';
 
@@ -83,7 +83,7 @@ export class TargetAdminApiClient {
         const data = (await response.json()) as OAuthTokenResponse;
         this.token = data.access_token;
 
-        debugLog('Logged in to target admin API');
+        log('Logged in to target admin API');
     }
 
     private get authHeaders(): Record<string, string> {
@@ -129,7 +129,7 @@ export class TargetAdminApiClient {
             params
         );
 
-        debugLog(`Connection created: ${data.id}`);
+        log(`Connection created: ${data.id}`);
 
         return data.id;
     }
@@ -143,7 +143,7 @@ export class TargetAdminApiClient {
             }
         );
 
-        debugLog('Connection credentials OK');
+        log('Connection credentials OK');
     }
 
     async getDataSelections(connectionId: string): Promise<DataSelection[]> {
@@ -183,7 +183,7 @@ export class TargetAdminApiClient {
             { connectionId, dataSelection: dataSelectionIds }
         );
 
-        debugLog(`Migration started: run ${data.runId}`);
+        log(`Migration started: run ${data.runId}`);
 
         return data.runId;
     }
@@ -200,7 +200,7 @@ export class TargetAdminApiClient {
             runId,
         });
 
-        debugLog('Migration approved/finished');
+        log('Migration approved/finished');
     }
 
     async getLogs(runId: string): Promise<MigrationLog[]> {

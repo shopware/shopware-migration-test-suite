@@ -3,13 +3,13 @@ import { tmpdir } from 'node:os';
 import { writeFile, rm } from 'node:fs/promises';
 import { $ } from 'bun';
 import { dockerExec } from 'src/core/docker.ts';
-import { retry, sleep, fetchWithTimeout, debugLog } from 'src/lib/utils.ts';
+import { retry, sleep, fetchWithTimeout, log } from 'src/lib/utils.ts';
 
 export const TARGET_ADMIN_USER = 'admin';
 export const TARGET_ADMIN_PASSWORD = 'shopware';
 
 export async function waitForTargetApi(baseUrl: string): Promise<void> {
-    debugLog(`Waiting for target API at ${baseUrl}`);
+    log('Waiting for target API...');
 
     await retry(
         async () => {
@@ -24,11 +24,11 @@ export async function waitForTargetApi(baseUrl: string): Promise<void> {
         5_000
     );
 
-    debugLog('Target API ready');
+    log('Target API ready');
 }
 
 export async function waitForSourceReady(containerName: string): Promise<void> {
-    debugLog(`Waiting for source container ${containerName}`);
+    log('Waiting for source to be ready...');
 
     await retry(
         async () => {
@@ -43,13 +43,13 @@ export async function waitForSourceReady(containerName: string): Promise<void> {
         5_000
     );
 
-    debugLog('Source ready');
+    log('Source ready');
 }
 
 export async function waitForTargetConsole(
     containerName: string
 ): Promise<void> {
-    debugLog(`Waiting for target console in ${containerName}`);
+    log('Waiting for target console...');
 
     await retry(
         async () => {
@@ -65,7 +65,7 @@ export async function waitForTargetConsole(
         5_000
     );
 
-    debugLog('Target console ready');
+    log('Target console ready');
 }
 
 export interface PluginConfig {
@@ -83,7 +83,7 @@ export async function installPlugin(
     const ownedZip = !plugin.localPath;
 
     try {
-        debugLog(`Installing plugin ${plugin.name}@${plugin.version}`);
+        log(`Installing plugin ${plugin.name}@${plugin.version}...`);
 
         const containerZipPath = `/tmp/${plugin.name}-${plugin.version}.zip`;
 
@@ -134,7 +134,7 @@ export async function installPlugin(
             );
         }
 
-        debugLog(`Plugin ${plugin.name} installed and active`);
+        log(`Plugin ${plugin.name} installed and active`);
     } finally {
         if (ownedZip) {
             await rm(zipPath, { force: true });
@@ -145,7 +145,7 @@ export async function installPlugin(
 async function fetchPluginZip(name: string, version: string): Promise<string> {
     const url = `https://github.com/shopware/${name}/releases/download/${version}/${name}-${version}.zip`;
 
-    debugLog(`Fetching plugin zip from ${url}`);
+    log(`Fetching plugin zip from ${url}`);
 
     const response = await fetchWithTimeout(url, 60_000);
 
@@ -166,7 +166,7 @@ async function fetchPluginZip(name: string, version: string): Promise<string> {
 export async function startMessengerConsumer(
     containerName: string
 ): Promise<void> {
-    debugLog(`Starting messenger consumer in ${containerName}`);
+    log('Starting messenger consumer...');
 
     await dockerExec(
         containerName,
@@ -176,5 +176,5 @@ export async function startMessengerConsumer(
     // pause to confirm the process started
     await sleep(2_000);
 
-    debugLog('Messenger consumer started');
+    log('Messenger consumer started');
 }
