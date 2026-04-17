@@ -40,11 +40,15 @@ mysql -uroot -proot shopware \
     -e "DELETE FROM s_core_subscribes WHERE pluginID NOT IN (SELECT id FROM s_core_plugins WHERE active=1);" \
     2>/dev/null || true
 
-# Activate SwagMigrationConnector (already present from Dockerfile build step)
-log "Activating SwagMigrationConnector..."
+# Disable SSL-only enforcement in the connector (test environment uses plain HTTP)
+sed -i 's/throw new UnsecureRequestException[^;]*;//g' \
+    /var/www/html/custom/plugins/SwagMigrationConnector/Controllers/SwagMigrationApiControllerBase.php
+
+# Install and activate SwagMigrationConnector (files already in place from Dockerfile)
+log "Installing and activating SwagMigrationConnector..."
 php bin/console sw:plugin:refresh
-ACTIVATE_OUT=$(php bin/console sw:plugin:activate SwagMigrationConnector 2>&1) || true
-echo "$ACTIVATE_OUT" | grep -qiE "activated|already" || { echo "$ACTIVATE_OUT"; exit 1; }
+INSTALL_OUT=$(php bin/console sw:plugin:install --activate SwagMigrationConnector 2>&1) || true
+echo "$INSTALL_OUT" | grep -qiE "successfully installed|already installed|activated|already activated" || { echo "$INSTALL_OUT"; exit 1; }
 php bin/console sw:cache:clear
 log "SwagMigrationConnector ready"
 
