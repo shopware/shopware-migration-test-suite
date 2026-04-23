@@ -15,13 +15,13 @@ const LOG_COLORS = {
 
 export type LogType = keyof typeof LOG_COLORS;
 
+const BOX_WIDTH = 64;
+
 export function log(message: string, type: LogType = 'neutral'): void {
     const stream = type === 'error' ? process.stderr : process.stdout;
 
     stream.write(`${LOG_COLORS[type]}${message}${ANSI.reset}\n`);
 }
-
-const BOX_WIDTH = 64;
 
 export function printBox(lines: string[]): void {
     const inner = BOX_WIDTH - 4;

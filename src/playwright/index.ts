@@ -39,7 +39,9 @@ export function createGlobalSetup(
 ): () => Promise<() => Promise<void>> {
     return async () => {
         const environment = await createEnvironment(config);
+
         applyEnvVars(environment.connection);
+
         return environment.teardown;
     };
 }
@@ -63,17 +65,17 @@ export function createGlobalSetup(
  */
 export async function migrationGlobalSetup(): Promise<() => Promise<void>> {
     const environment = await createEnvironment(parseEnvConfig());
+
     applyEnvVars(environment.connection);
+
     return environment.teardown;
 }
 
 function applyEnvVars(c: ConnectionInfo): void {
-    // Aliases consumed by @shopware-ag/acceptance-test-suite and playwright.config.ts
     process.env['APP_URL'] = c.targetUrl;
     process.env['SHOPWARE_ADMIN_USERNAME'] = c.targetAdminUser;
     process.env['SHOPWARE_ADMIN_PASSWORD'] = c.targetAdminPassword;
 
-    // MTS-namespaced vars for custom fixtures
     process.env[MTS_ENV.SOURCE_URL] = c.sourceUrl;
     process.env[MTS_ENV.SOURCE_INTERNAL_URL] = c.sourceInternalUrl;
     process.env[MTS_ENV.TARGET_URL] = c.targetUrl;
@@ -106,7 +108,9 @@ function parseEnvConfig(): EnvironmentConfig {
 function requireEnv(key: string): string {
     const val = process.env[key];
 
-    if (!val) throw new Error(`Missing required env var: ${key}`);
+    if (!val) {
+        throw new Error(`Missing required env var: ${key}`);
+    }
 
     return val;
 }
@@ -114,8 +118,9 @@ function requireEnv(key: string): string {
 function splitColon(key: string, val: string): [string, string] {
     const idx = val.indexOf(':');
 
-    if (idx === -1)
+    if (idx === -1) {
         throw new Error(`${key} must be "name:version", got: ${val}`);
+    }
 
     return [val.slice(0, idx), val.slice(idx + 1)];
 }
