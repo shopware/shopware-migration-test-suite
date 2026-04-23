@@ -1,15 +1,8 @@
 import 'src/sources/index.ts';
 
 import { createEnvironment } from 'src/core/environment.ts';
-import type { ConnectionInfo, EnvironmentConfig } from 'src/types.ts';
+import type { EnvironmentConfig } from 'src/types.ts';
 
-/**
- * Environment variable names set by globalSetup for test files to consume.
- *
- * @example
- * import { MTS_ENV } from 'shopware-migration-test-suite/playwright';
- * const targetUrl = process.env[MTS_ENV.TARGET_URL];
- */
 export const MTS_ENV = {
     SOURCE_URL: 'MTS_SOURCE_URL',
     SOURCE_INTERNAL_URL: 'MTS_SOURCE_INTERNAL_URL',
@@ -18,71 +11,48 @@ export const MTS_ENV = {
     TARGET_ADMIN_PASSWORD: 'MTS_TARGET_ADMIN_PASSWORD',
     SOURCE_API_KEY: 'MTS_SOURCE_API_KEY',
     SOURCE_API_USERNAME: 'MTS_SOURCE_API_USERNAME',
+    SOURCE_PROFILE_NAME: 'MTS_SOURCE_PROFILE_NAME',
+    SOURCE_GATEWAY_NAME: 'MTS_SOURCE_GATEWAY_NAME',
 } as const;
 
 /**
- * Factory for when you want to pass config directly in playwright.config.ts.
+ * Boots the environment and streams connection info as KEY=VALUE lines to stdout,
+ * then waits for SIGTERM before tearing down.
  *
- * @example
- * // playwright.config.ts
- * import { createGlobalSetup } from 'shopware-migration-test-suite/playwright';
- *
- * export default {
- *   globalSetup: createGlobalSetup({
- *     source: { type: 'shopware5', version: '5.7.14' },
- *     target: { version: '6.7.2.2', plugin: { name: 'SwagMigrationAssistant', version: '16.2.0' } },
- *   }),
- * };
+ * Used by global-setup-mts.mjs (node) which spawns this package as a Bun subprocess.
+ * Call from a thin entry-point script: `import { exportAndWait } from '...'; await exportAndWait();`
  */
-export function createGlobalSetup(
-    config: EnvironmentConfig
-): () => Promise<() => Promise<void>> {
-    return async () => {
-        const environment = await createEnvironment(config);
-
-        applyEnvVars(environment.connection);
-
-        return environment.teardown;
-    };
-}
-
-/**
- * Convenience globalSetup that reads config from env vars.
- *
- * Required env vars:
- *   MTS_SOURCE  — e.g. "shopware5:5.7.14"
- *   MTS_TARGET  — e.g. "6.7.2.2"
- *   MTS_PLUGIN  — e.g. "SwagMigrationAssistant:16.2.0"
- *
- * Optional:
- *   MTS_OUTPUT  — output directory (default: "./output")
- *
- * @example
- * // playwright.config.ts
- * import { migrationGlobalSetup } from 'shopware-migration-test-suite/playwright';
- *
- * export default { globalSetup: migrationGlobalSetup };
- */
-export async function migrationGlobalSetup(): Promise<() => Promise<void>> {
+export async function exportAndWait(): Promise<void> {
     const environment = await createEnvironment(parseEnvConfig());
+    const c = environment.connection;
 
-    applyEnvVars(environment.connection);
+    const vars: Record<string, string> = {
+        APP_URL: c.targetUrl,
+        SHOPWARE_ADMIN_USERNAME: c.targetAdminUser,
+        SHOPWARE_ADMIN_PASSWORD: c.targetAdminPassword,
+        [MTS_ENV.SOURCE_URL]: c.sourceUrl,
+        [MTS_ENV.SOURCE_INTERNAL_URL]: c.sourceInternalUrl,
+        [MTS_ENV.TARGET_URL]: c.targetUrl,
+        [MTS_ENV.TARGET_ADMIN_USER]: c.targetAdminUser,
+        [MTS_ENV.TARGET_ADMIN_PASSWORD]: c.targetAdminPassword,
+        [MTS_ENV.SOURCE_API_KEY]: c.sourceApiKey,
+        [MTS_ENV.SOURCE_API_USERNAME]: c.sourceApiUsername,
+        [MTS_ENV.SOURCE_PROFILE_NAME]: c.sourceProfileName,
+        [MTS_ENV.SOURCE_GATEWAY_NAME]: c.sourceGatewayName,
+    };
 
-    return environment.teardown;
-}
+    for (const [k, v] of Object.entries(vars)) {
+        process.stdout.write(`${k}=${v}\n`);
+    }
 
-function applyEnvVars(c: ConnectionInfo): void {
-    process.env['APP_URL'] = c.targetUrl;
-    process.env['SHOPWARE_ADMIN_USERNAME'] = c.targetAdminUser;
-    process.env['SHOPWARE_ADMIN_PASSWORD'] = c.targetAdminPassword;
+    // empty line signals readiness to the node parent
+    process.stdout.write('\n');
 
-    process.env[MTS_ENV.SOURCE_URL] = c.sourceUrl;
-    process.env[MTS_ENV.SOURCE_INTERNAL_URL] = c.sourceInternalUrl;
-    process.env[MTS_ENV.TARGET_URL] = c.targetUrl;
-    process.env[MTS_ENV.TARGET_ADMIN_USER] = c.targetAdminUser;
-    process.env[MTS_ENV.TARGET_ADMIN_PASSWORD] = c.targetAdminPassword;
-    process.env[MTS_ENV.SOURCE_API_KEY] = c.sourceApiKey;
-    process.env[MTS_ENV.SOURCE_API_USERNAME] = c.sourceApiUsername;
+    await new Promise<void>((resolve) =>
+        process.on('SIGTERM', () => resolve())
+    );
+
+    await environment.teardown();
 }
 
 function parseEnvConfig(): EnvironmentConfig {
@@ -90,16 +60,23 @@ function parseEnvConfig(): EnvironmentConfig {
         'MTS_SOURCE',
         requireEnv('MTS_SOURCE')
     );
+
     const [pluginName, pluginVersion] = splitColon(
         'MTS_PLUGIN',
         requireEnv('MTS_PLUGIN')
     );
 
+    const pluginLocalPath = process.env.MTS_PLUGIN_PATH;
+
     return {
         source: { type: sourceType as never, version: sourceVersion },
         target: {
             version: requireEnv('MTS_TARGET'),
-            plugin: { name: pluginName, version: pluginVersion },
+            plugin: {
+                name: pluginName,
+                version: pluginVersion,
+                ...(pluginLocalPath ? { localPath: pluginLocalPath } : {}),
+            },
         },
         outputDir: process.env.MTS_OUTPUT,
     };
@@ -123,4 +100,8 @@ function splitColon(key: string, val: string): [string, string] {
     }
 
     return [val.slice(0, idx), val.slice(idx + 1)];
+}
+
+if (import.meta.main) {
+    await exportAndWait();
 }
