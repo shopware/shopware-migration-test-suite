@@ -1,3 +1,4 @@
+import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { createEnvironment } from 'src/index.ts';
 import { runMigration } from 'src/core/runner.ts';
@@ -17,10 +18,13 @@ const { values } = parseArgs({
         source: { type: 'string' },
         target: { type: 'string' },
         plugin: { type: 'string' },
+        'plugin-path': { type: 'string' },
         output: { type: 'string' },
         'allow-log-code': { type: 'string', multiple: true },
     },
 });
+
+const LOCAL_PLUGIN_VERSION = 'local';
 
 let activeTeardown: (() => Promise<void>) | undefined;
 
@@ -32,9 +36,31 @@ async function cleanup(exitCode: number): Promise<never> {
     process.exit(exitCode);
 }
 
+function pluginFromFlags(): {
+    name: string;
+    version: string;
+    localPath?: string;
+} {
+    const pluginPath = values['plugin-path'];
+
+    if (!pluginPath) {
+        return parseNameVersion('plugin', values.plugin);
+    }
+
+    if (!values.plugin) {
+        throw new Error('Missing required flag: --plugin');
+    }
+
+    return {
+        name: values.plugin,
+        version: LOCAL_PLUGIN_VERSION,
+        localPath: resolve(pluginPath),
+    };
+}
+
 async function main(): Promise<void> {
     const source = parseNameVersion('source', values.source);
-    const plugin = parseNameVersion('plugin', values.plugin);
+    const plugin = pluginFromFlags();
 
     if (!values.target) {
         throw new Error('Missing required flag: --target');

@@ -8,6 +8,8 @@ import { retry, sleep, fetchWithTimeout, log, ANSI } from 'src/lib/utils.ts';
 export const TARGET_ADMIN_USER = 'admin';
 export const TARGET_ADMIN_PASSWORD = 'shopware';
 
+const LATEST_RELEASE = 'latest';
+
 async function assertContainerRunning(
     containerName: string,
     label: string
@@ -170,7 +172,10 @@ export async function installPlugin(
 }
 
 async function fetchPluginZip(name: string, version: string): Promise<string> {
-    const url = `https://github.com/shopware/${name}/releases/download/${version}/${name}.zip`;
+    const release =
+        version === LATEST_RELEASE ? 'latest/download' : `download/${version}`;
+
+    const url = `https://github.com/shopware/${name}/releases/${release}/${name}.zip`;
 
     log(`  ${ANSI.yellow}…${ANSI.reset} Fetching plugin zip`);
 

@@ -1,0 +1,75 @@
+name: Shopware migration test
+description: Runs a full migration from a disposable source shop into a Shopware 6 target and fails on migration errors or entity count mismatches.
+
+inputs:
+    source:
+        description: Source system and version, for example shopware5:5.7.14
+        required: true
+    target:
+        description: dockware/shopware tag of the target, for example 6.7.2.2 or 6.7-latest
+        required: true
+    plugin-zip:
+        description: Path to a plugin zip, relative to the workspace. Empty installs the release from plugin-version.
+        required: false
+        default: ''
+    plugin-version:
+        description: Release tag of the plugin, used when plugin-zip is empty
+        required: false
+        default: 'latest'
+    plugin-name:
+        description: Plugin name
+        required: false
+        default: 'SwagMigrationAssistant'
+    output:
+        description: Artifact directory, relative to the workspace
+        required: false
+        default: 'migration-output'
+
+runs:
+    using: composite
+    steps:
+        - name: Setup Bun
+          uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+          with:
+              bun-version: 1.4.5
+
+        - name: Install dependencies
+          shell: bash
+          working-directory: ${{ github.action_path }}
+          run: bun install --frozen-lockfile
+
+        - name: Run migration
+          id: run
+          shell: bash
+          env:
+              INPUT_SOURCE: ${{ inputs.source }}
+              INPUT_TARGET: ${{ inputs.target }}
+              INPUT_PLUGIN_ZIP: ${{ inputs.plugin-zip }}
+              INPUT_PLUGIN_VERSION: ${{ inputs.plugin-version }}
+              INPUT_PLUGIN_NAME: ${{ inputs.plugin-name }}
+              INPUT_OUTPUT: ${{ inputs.output }}
+          run: |
+              set -euo pipefail
+
+              OUTPUT="$(realpath -m "$INPUT_OUTPUT")"
+              ARGS=(--source "$INPUT_SOURCE" --target "$INPUT_TARGET" --output "$OUTPUT")
+
+              if [ -n "$INPUT_PLUGIN_ZIP" ]; then
+                  ARGS+=(--plugin "$INPUT_PLUGIN_NAME" --plugin-path "$(realpath "$INPUT_PLUGIN_ZIP")")
+              else
+                  ARGS+=(--plugin "$INPUT_PLUGIN_NAME:$INPUT_PLUGIN_VERSION")
+              fi
+
+              echo "output=$OUTPUT" >> "$GITHUB_OUTPUT"
+              echo "artifact=migration-${INPUT_SOURCE//:/-}-to-$INPUT_TARGET" >> "$GITHUB_OUTPUT"
+
+              cd "$GITHUB_ACTION_PATH"
+              bun run proof "${ARGS[@]}"
+
+        - name: Upload artifacts
+          if: always() && steps.run.outputs.artifact != ''
+          uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+          with:
+              name: ${{ steps.run.outputs.artifact }}
+              path: ${{ steps.run.outputs.output }}
+              if-no-files-found: ignore

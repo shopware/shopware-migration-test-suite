@@ -18,15 +18,59 @@ bun run proof \
     --output ./output
 ```
 
-| Flag             | Value                                                                                                                |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `source`         | `<type>:<version>`, see source systems below                                                                         |
-| `target`         | tag of [`dockware/shopware`](https://hub.docker.com/r/dockware/shopware/tags), for example `6.7.2.2` or `6.7-latest` |
-| `plugin`         | `<name>:<release tag>`, downloaded from `https://github.com/shopware/<name>/releases/download/<tag>/<name>.zip`      |
-| `output`         | artifact directory, default `./output`                                                                               |
-| `allow-log-code` | error log code that does not fail the run, repeatable                                                                |
+| Flag             | Value                                                                                                                                         |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `source`         | `<type>:<version>`, see source systems below                                                                                                  |
+| `target`         | tag of [`dockware/shopware`](https://hub.docker.com/r/dockware/shopware/tags), for example `6.7.2.2` or `6.7-latest`                          |
+| `plugin`         | `<name>:<release tag>` or `<name>:latest`, downloaded from the GitHub release of `shopware/<name>`. Only `<name>` together with `plugin-path` |
+| `plugin-path`    | local plugin zip, installed instead of a release                                                                                              |
+| `output`         | artifact directory, default `./output`                                                                                                        |
+| `allow-log-code` | error log code that does not fail the run, repeatable                                                                                         |
 
 The exit code is `1` when the run is aborted, does not finish within 30 minutes, the migration logs contain errors that are not allowed, or the migrated entity counts differ from the expected ones.
+
+## GitHub Action
+
+The repository is a composite action. The caller owns the matrix and builds the plugin zip.
+
+```yaml
+jobs:
+    zip:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: shopware/github-actions/build-zip@main
+              with:
+                  extensionName: SwagMigrationAssistant
+
+    migration:
+        needs: zip
+        runs-on: ubuntu-latest
+        strategy:
+            fail-fast: false
+            matrix:
+                target: ['6.7.2.2', '6.7-latest']
+        steps:
+            - uses: actions/download-artifact@v8
+              with:
+                  name: SwagMigrationAssistant.zip
+
+            - uses: shopware/shopware-migration-test-suite@main
+              with:
+                  source: shopware5:5.7.14
+                  target: ${{ matrix.target }}
+                  plugin-zip: SwagMigrationAssistant.zip
+```
+
+| Input            | Value                                                          |
+| ---------------- | -------------------------------------------------------------- |
+| `source`         | `<type>:<version>`, required                                   |
+| `target`         | dockware tag, required                                         |
+| `plugin-zip`     | plugin zip relative to the workspace. Empty installs a release |
+| `plugin-version` | release tag when `plugin-zip` is empty, default `latest`       |
+| `plugin-name`    | default `SwagMigrationAssistant`                               |
+| `output`         | artifact directory, default `migration-output`                 |
+
+The action sets up Bun, runs the migration and uploads the output as artifact `migration-<source>-to-<target>`, also when the run fails.
 
 ## What a run does
 
