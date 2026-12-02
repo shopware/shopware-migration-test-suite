@@ -39,7 +39,9 @@ export async function waitForTargetApi(
         5_000,
         (attempt) => {
             if (attempt % 6 === 0) {
-                log(`  Target API starting... (${attempt * 5}s)`);
+                log(
+                    `  ${ANSI.yellow}…${ANSI.reset} Target API starting... (${attempt * 5}s)`
+                );
             }
         }
     );

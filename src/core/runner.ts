@@ -1,20 +1,32 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { type PremappingItem, TargetAdminApiClient } from 'src/target/api.ts';
-import type { MigrationLog } from 'src/target/api.ts';
+import type { MigrationLog, MigrationRun } from 'src/target/api.ts';
 import { getContainerLogs } from 'src/core/docker.ts';
-import { retry, sleep, log, ANSI, sectionHeader } from 'src/lib/utils.ts';
+import {
+    formatDuration,
+    retry,
+    sleep,
+    log,
+    ANSI,
+    sectionHeader,
+} from 'src/lib/utils.ts';
 import type { ConnectionInfo, MigrationResult, GroupedLog } from 'src/types.ts';
 
 const POLL_INTERVAL_MS = 5_000;
-const POLL_MAX_ATTEMPTS = 360; // 30 minutes max
+const RUN_TIMEOUT_MS = 30 * 60_000;
 
 const STEP = {
-    IDLE: 'idle',
     ERROR_RESOLUTION: 'error-resolution',
     WAITING_FOR_APPROVE: 'waiting-for-approve',
-    ABORTING: 'aborting',
+    FINISHED: 'finished',
+    ABORTED: 'aborted',
 } as const;
+
+export type RunClient = Pick<
+    TargetAdminApiClient,
+    'getRun' | 'approveFinished' | 'resumeAfterFixes'
+>;
 
 export interface RunOptions {
     connection: ConnectionInfo;
@@ -22,7 +34,7 @@ export interface RunOptions {
     allowedLogCodes?: string[];
 }
 
-interface StateSnapshot {
+export interface StateSnapshot {
     timestamp: string;
     step: string;
     progress: number;
@@ -101,11 +113,7 @@ export async function runMigration(
             1_000
         );
 
-        await pollUntilStep(client, STEP.WAITING_FOR_APPROVE, stateHistory);
-
-        await client.approveFinished();
-
-        await pollUntilStep(client, STEP.IDLE, stateHistory);
+        await waitForFinishedRun(client, runId, stateHistory);
 
         logs = await client.getLogs(runId);
     } finally {
@@ -134,57 +142,56 @@ export async function runMigration(
     };
 }
 
-async function pollUntilStep(
-    client: TargetAdminApiClient,
-    targetStep: string,
-    stateHistory: StateSnapshot[]
+export async function waitForFinishedRun(
+    client: RunClient,
+    runId: string,
+    stateHistory: StateSnapshot[],
+    pollIntervalMs = POLL_INTERVAL_MS
 ): Promise<void> {
-    await retry(
-        async () => {
-            const state = await client.getMigrationState();
+    const deadline = Date.now() + RUN_TIMEOUT_MS;
 
-            const snapshot: StateSnapshot = {
-                timestamp: new Date().toISOString(),
-                step: state.step,
-                progress: state.progress,
-                total: state.total,
-            };
+    while (Date.now() < deadline) {
+        const run = await client.getRun(runId);
 
-            const last = stateHistory.at(-1);
+        recordStep(stateHistory, run);
 
-            const isNewStep = !last || last.step !== snapshot.step;
+        if (run.step === STEP.FINISHED) {
+            return;
+        }
+        if (run.step === STEP.ABORTED) {
+            throw new Error(`Migration run ${runId} was aborted`);
+        }
+        if (run.step === STEP.WAITING_FOR_APPROVE) {
+            await client.approveFinished();
+        }
+        if (run.step === STEP.ERROR_RESOLUTION) {
+            await client.resumeAfterFixes();
+        }
 
-            if (isNewStep) {
-                stateHistory.push(snapshot);
+        await sleep(pollIntervalMs);
+    }
 
-                if (snapshot.step !== STEP.IDLE) {
-                    const resumed =
-                        snapshot.step === STEP.ERROR_RESOLUTION
-                            ? ` ${ANSI.dim}(resumed)${ANSI.reset}`
-                            : '';
+    throw new Error(
+        `Migration run ${runId} did not finish within ${formatDuration(RUN_TIMEOUT_MS)}`
+    );
+}
 
-                    log(
-                        `    ${snapshot.step.padEnd(20)} ${String(snapshot.progress).padStart(3)} / ${snapshot.total}${resumed}`
-                    );
-                }
-            }
+function recordStep(stateHistory: StateSnapshot[], run: MigrationRun): void {
+    if (stateHistory.at(-1)?.step === run.step) {
+        return;
+    }
 
-            if (state.step === targetStep) return;
+    const snapshot: StateSnapshot = {
+        timestamp: new Date().toISOString(),
+        step: run.step,
+        progress: run.progress?.progress ?? 0,
+        total: run.progress?.total ?? 0,
+    };
 
-            if (state.step === STEP.ERROR_RESOLUTION) {
-                await client.resumeAfterFixes();
-            }
+    stateHistory.push(snapshot);
 
-            if (state.step === STEP.ABORTING) {
-                throw new Error(`Migration reached error step: ${state.step}`);
-            }
-
-            await sleep(POLL_INTERVAL_MS);
-
-            throw new Error(`Still ${state.step}, waiting for ${targetStep}`);
-        },
-        POLL_MAX_ATTEMPTS,
-        0
+    log(
+        `    ${snapshot.step.padEnd(20)} ${String(snapshot.progress).padStart(3)} / ${snapshot.total}`
     );
 }
 
@@ -208,7 +215,7 @@ async function saveArtifacts(opts: ArtifactOptions): Promise<void> {
         ),
         writeFile(
             join(migrationOutputDir, 'raw-logs.txt'),
-            logs.map((l) => `[${l.level}] ${l.code} ${l.entityName}`).join('\n')
+            logs.map(formatRawLog).join('\n')
         ),
         saveContainerLog(
             infraOutputDir,
@@ -245,6 +252,12 @@ export function autoResolvePremapping(
 
         return { ...group, mapping: resolved };
     });
+}
+
+export function formatRawLog(log: MigrationLog): string {
+    const message = log.exceptionMessage ? `: ${log.exceptionMessage}` : '';
+
+    return `[${log.level}] ${log.code} ${log.entityName ?? '-'}${message}`;
 }
 
 export function groupLogs(logs: MigrationLog[]): GroupedLog[] {

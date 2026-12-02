@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { fetchWithTimeout } from 'src/lib/utils.ts';
 
 const MIGRATION_PREFIX = '/api/_action/migration';
+const LOG_PAGE_SIZE = 500;
 
 interface OAuthTokenResponse {
     access_token: string;
@@ -30,10 +31,10 @@ export interface PremappingItem {
     choices: Array<{ uuid: string; description: string }>;
 }
 
-export interface MigrationState {
+export interface MigrationRun {
+    id: string;
     step: string;
-    progress: number;
-    total: number;
+    progress: { progress: number; total: number } | null;
 }
 
 export interface MigrationLog {
@@ -42,6 +43,7 @@ export interface MigrationLog {
     level: string;
     code: string;
     entityName: string | null;
+    exceptionMessage: string | null;
 }
 
 export class TargetAdminApiClient {
@@ -204,11 +206,13 @@ export class TargetAdminApiClient {
         return result.data[0]?.id ?? null;
     }
 
-    async getMigrationState(): Promise<MigrationState> {
-        return this.request<MigrationState>(
+    async getRun(runId: string): Promise<MigrationRun> {
+        const result = await this.request<{ data: MigrationRun }>(
             'GET',
-            `${MIGRATION_PREFIX}/get-state`
+            `/api/swag-migration-run/${runId}`
         );
+
+        return result.data;
     }
 
     async approveFinished(): Promise<void> {
@@ -220,16 +224,35 @@ export class TargetAdminApiClient {
     }
 
     async getLogs(runId: string): Promise<MigrationLog[]> {
-        const data = await this.request<{ data: MigrationLog[] }>(
-            'POST',
-            '/api/search/swag-migration-logging',
-            {
-                filter: [{ type: 'equals', field: 'runId', value: runId }],
-                limit: 500,
-                sort: [{ field: 'createdAt', order: 'ASC' }],
-            }
-        );
+        const logs: MigrationLog[] = [];
 
-        return data.data;
+        for (let page = 1; ; page += 1) {
+            const result = await this.request<{ data: MigrationLog[] }>(
+                'POST',
+                '/api/search/swag-migration-logging',
+                {
+                    page,
+                    limit: LOG_PAGE_SIZE,
+                    filter: [{ type: 'equals', field: 'runId', value: runId }],
+                    sort: [{ field: 'autoIncrement', order: 'ASC' }],
+                    includes: {
+                        swag_migration_logging: [
+                            'id',
+                            'runId',
+                            'level',
+                            'code',
+                            'entityName',
+                            'exceptionMessage',
+                        ],
+                    },
+                }
+            );
+
+            logs.push(...result.data);
+
+            if (result.data.length < LOG_PAGE_SIZE) {
+                return logs;
+            }
+        }
     }
 }

@@ -18,22 +18,23 @@ bun run proof \
     --output ./output
 ```
 
-| Flag       | Value                                                                                                                |
-| ---------- | -------------------------------------------------------------------------------------------------------------------- |
-| `source` | `<type>:<version>`, see source systems below                                                                         |
-| `target` | tag of [`dockware/shopware`](https://hub.docker.com/r/dockware/shopware/tags), for example `6.7.2.2` or `6.7-latest` |
-| `plugin` | `<name>:<release tag>`, downloaded from `https://github.com/shopware/<name>/releases/download/<tag>/<name>.zip`      |
-| `output` | artifact directory, default `./output`                                                                               |
+| Flag             | Value                                                                                                                |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `source`         | `<type>:<version>`, see source systems below                                                                         |
+| `target`         | tag of [`dockware/shopware`](https://hub.docker.com/r/dockware/shopware/tags), for example `6.7.2.2` or `6.7-latest` |
+| `plugin`         | `<name>:<release tag>`, downloaded from `https://github.com/shopware/<name>/releases/download/<tag>/<name>.zip`      |
+| `output`         | artifact directory, default `./output`                                                                               |
+| `allow-log-code` | error log code that does not fail the run, repeatable                                                                |
 
-The exit code is `1` when the run fails or the migration logs contain errors.
+The exit code is `1` when the run is aborted, does not finish within 30 minutes, or the migration logs contain errors that are not allowed.
 
 ## What a run does
 
 1. Builds the source image and starts it next to `dockware/shopware:<target>`. Container names carry a run id and ports are assigned dynamically, so runs can happen in parallel.
 2. Installs the plugin in the target and starts a messenger consumer.
 3. Creates and checks the migration connection, selects all data selections and resolves the premapping with the first available choice.
-4. Starts the migration, resumes after error resolution, approves the finished migration and waits until the run is idle.
-5. Writes the artifacts and tears everything down, also on failure and on `SIGINT` or `SIGTERM`.
+4. Starts the migration, resumes after error resolution, approves the finished migration and waits until the run is `finished`. An `aborted` run fails at once.
+5. Writes the artifacts and tears everything down, including the built source image, also on failure and on `SIGINT` or `SIGTERM`.
 
 ## Source systems
 
@@ -41,7 +42,7 @@ The exit code is `1` when the run fails or the migration logs contain errors.
 | ----------- | ---------------------------------- | ------- |
 | `shopware5` | `5.4.x`, `5.5.x`, `5.6.x`, `5.7.x` | `api`   |
 
-The Shopware 5 source is `dockware/dev:<version>` with `SwagMigrationConnector` and the fixture `fixtures/shopware5/shopware5x.sql`. `src/sources/shopware5/version-map.ts` maps each minor version to its PHP, Node.js and connector version.
+The Shopware 5 source is `dockware/dev:<version>` with `SwagMigrationConnector` and the fixture `fixtures/shopware5/shopware5x.sql`. `src/sources/shopware5/version-map.ts` maps each minor version to its PHP and Node.js version. The connector is the latest `SwagMigrationConnector` tag.
 
 A new source system is a module under `src/sources/<type>/` with a `Dockerfile`, implementing `SourceSystem` from `src/sources/index.ts`, and an entry in `sourceTypesSchema` in `src/types.ts`.
 
@@ -57,6 +58,8 @@ output
     |-- raw-logs.txt
     |-- state-history.json
 ```
+
+`raw-logs.txt` has one line per log entry with level, code, entity and exception message.
 
 ## Library
 

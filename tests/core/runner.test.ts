@@ -1,6 +1,17 @@
 import { describe, expect, test } from 'bun:test';
-import { autoResolvePremapping, groupLogs } from 'src/core/runner.ts';
-import type { MigrationLog, PremappingItem } from 'src/target/api.ts';
+import {
+    autoResolvePremapping,
+    formatRawLog,
+    groupLogs,
+    type RunClient,
+    type StateSnapshot,
+    waitForFinishedRun,
+} from 'src/core/runner.ts';
+import type {
+    MigrationLog,
+    MigrationRun,
+    PremappingItem,
+} from 'src/target/api.ts';
 
 describe('autoResolvePremapping', () => {
     const choices = [
@@ -81,6 +92,7 @@ describe('groupLogs', () => {
             code,
             entityName,
             level,
+            exceptionMessage: null,
         };
     }
 
@@ -97,5 +109,90 @@ describe('groupLogs', () => {
             { code: 'A', count: 1, entity: 'product', level: 'error' },
             { code: 'A', count: 1, entity: 'product', level: 'warning' },
         ]);
+    });
+});
+
+describe('formatRawLog', () => {
+    test('appends the exception message', () => {
+        expect(
+            formatRawLog({
+                id: '1',
+                runId: 'run',
+                level: 'error',
+                code: 'SWAG_MIGRATION_RUN_EXCEPTION',
+                entityName: 'media',
+                exceptionMessage: 'Provided file is invalid',
+            })
+        ).toBe(
+            '[error] SWAG_MIGRATION_RUN_EXCEPTION media: Provided file is invalid'
+        );
+    });
+
+    test('marks a missing entity', () => {
+        expect(
+            formatRawLog({
+                id: '1',
+                runId: 'run',
+                level: 'info',
+                code: 'A',
+                entityName: null,
+                exceptionMessage: null,
+            })
+        ).toBe('[info] A -');
+    });
+});
+
+describe('waitForFinishedRun', () => {
+    function runClient(steps: string[]) {
+        const calls: string[] = [];
+        let index = 0;
+
+        const client: RunClient = {
+            async getRun(runId: string): Promise<MigrationRun> {
+                const step = steps[Math.min(index, steps.length - 1)] ?? '';
+
+                index += 1;
+
+                return { id: runId, step, progress: null };
+            },
+            async approveFinished() {
+                calls.push('approve');
+            },
+            async resumeAfterFixes() {
+                calls.push('resume');
+            },
+        };
+
+        return { client, calls };
+    }
+
+    test('resumes, approves and returns once the run is finished', async () => {
+        const { client, calls } = runClient([
+            'fetching',
+            'error-resolution',
+            'writing',
+            'waiting-for-approve',
+            'finished',
+        ]);
+        const stateHistory: StateSnapshot[] = [];
+
+        await waitForFinishedRun(client, 'run', stateHistory, 0);
+
+        expect(calls).toEqual(['resume', 'approve']);
+        expect(stateHistory.map((snapshot) => snapshot.step)).toEqual([
+            'fetching',
+            'error-resolution',
+            'writing',
+            'waiting-for-approve',
+            'finished',
+        ]);
+    });
+
+    test('fails as soon as the run is aborted', async () => {
+        const { client } = runClient(['fetching', 'aborting', 'aborted']);
+
+        await expect(waitForFinishedRun(client, 'run', [], 0)).rejects.toThrow(
+            'Migration run run was aborted'
+        );
     });
 });

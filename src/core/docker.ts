@@ -89,6 +89,8 @@ export async function composeDown(
             ...composeArgs(composePath, projectName),
             'down',
             '-v',
+            '--rmi',
+            'local',
             '--remove-orphans',
             '--timeout',
             '15',

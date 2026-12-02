@@ -18,6 +18,7 @@ const { values } = parseArgs({
         target: { type: 'string' },
         plugin: { type: 'string' },
         output: { type: 'string' },
+        'allow-log-code': { type: 'string', multiple: true },
     },
 });
 
@@ -61,6 +62,7 @@ async function main(): Promise<void> {
         const result = await runMigration({
             connection: environment.connection,
             outputDir,
+            allowedLogCodes: values['allow-log-code'],
         });
 
         log(sectionHeader('Result'));
