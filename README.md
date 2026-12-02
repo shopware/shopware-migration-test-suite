@@ -20,10 +20,10 @@ bun run proof \
 
 | Flag       | Value                                                                                                                |
 | ---------- | -------------------------------------------------------------------------------------------------------------------- |
-| `--source` | `<type>:<version>`, see source systems below                                                                         |
-| `--target` | tag of [`dockware/shopware`](https://hub.docker.com/r/dockware/shopware/tags), for example `6.7.2.2` or `6.7-latest` |
-| `--plugin` | `<name>:<release tag>`, downloaded from `https://github.com/shopware/<name>/releases/download/<tag>/<name>.zip`      |
-| `--output` | artifact directory, default `./output`                                                                               |
+| `source` | `<type>:<version>`, see source systems below                                                                         |
+| `target` | tag of [`dockware/shopware`](https://hub.docker.com/r/dockware/shopware/tags), for example `6.7.2.2` or `6.7-latest` |
+| `plugin` | `<name>:<release tag>`, downloaded from `https://github.com/shopware/<name>/releases/download/<tag>/<name>.zip`      |
+| `output` | artifact directory, default `./output`                                                                               |
 
 The exit code is `1` when the run fails or the migration logs contain errors.
 

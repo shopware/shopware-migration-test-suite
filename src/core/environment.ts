@@ -53,12 +53,6 @@ export async function createEnvironment(
 
     const sourceBuildArgs = await source.buildArgs(config.source.version);
 
-    log(
-        `  Source build: ${Object.entries(sourceBuildArgs)
-            .map(([key, value]) => `${key}=${value}`)
-            .join(' ')}`
-    );
-
     const composePath = await writeComposeFile({
         projectName,
         sourceContainerName,
