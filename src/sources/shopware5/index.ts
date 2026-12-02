@@ -19,6 +19,12 @@ const CREDENTIALS: SourceCredentials & { password: string } = {
 export const shopware5: SourceSystem = {
     gatewayName: 'api',
 
+    expectedEntityCounts: {
+        product: 42,
+        category: 9,
+        media: 25,
+    },
+
     validateVersion(version) {
         lookupVersion(version);
     },

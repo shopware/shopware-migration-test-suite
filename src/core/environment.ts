@@ -111,7 +111,11 @@ export async function createEnvironment(
 
         log(`  ${ANSI.green}✓${ANSI.reset} Environment ready`);
 
-        return { connection, teardown };
+        return {
+            connection,
+            expectedEntityCounts: source.expectedEntityCounts,
+            teardown,
+        };
     } catch (error) {
         log(`Environment setup failed: ${formatError(error)}`, 'error');
 

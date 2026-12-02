@@ -37,7 +37,14 @@ export interface ConnectionInfo {
 
 export interface Environment {
     connection: ConnectionInfo;
+    expectedEntityCounts: Record<string, number>;
     teardown: () => Promise<void>;
+}
+
+export interface EntityCount {
+    entity: string;
+    expected: number;
+    migrated: number;
 }
 
 export interface GroupedLog {
@@ -50,11 +57,13 @@ export interface GroupedLog {
 export interface MigrationResult {
     success: boolean;
     unresolvedErrors: number;
+    entityCounts: EntityCount[];
     runId: string;
     elapsedMs: number;
     artifacts: {
         groupedLogs: GroupedLog[];
         rawLogsPath: string;
         stateHistoryPath: string;
+        entityCountsPath: string;
     };
 }

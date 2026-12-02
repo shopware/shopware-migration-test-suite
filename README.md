@@ -26,14 +26,14 @@ bun run proof \
 | `output`         | artifact directory, default `./output`                                                                               |
 | `allow-log-code` | error log code that does not fail the run, repeatable                                                                |
 
-The exit code is `1` when the run is aborted, does not finish within 30 minutes, or the migration logs contain errors that are not allowed.
+The exit code is `1` when the run is aborted, does not finish within 30 minutes, the migration logs contain errors that are not allowed, or the migrated entity counts differ from the expected ones.
 
 ## What a run does
 
 1. Builds the source image and starts it next to `dockware/shopware:<target>`. Container names carry a run id and ports are assigned dynamically, so runs can happen in parallel.
 2. Installs the plugin in the target and starts a messenger consumer.
 3. Creates and checks the migration connection, selects all data selections and resolves the premapping with the first available choice.
-4. Starts the migration, resumes after error resolution, approves the finished migration and waits until the run is `finished`. An `aborted` run fails at once.
+4. Counts the expected entities in the target, starts the migration, resumes after error resolution, approves the finished migration and waits until the run is `finished`. An `aborted` run fails at once. Then it counts the entities again and compares the difference with the expected counts of the source system.
 5. Writes the artifacts and tears everything down, including the built source image, also on failure and on `SIGINT` or `SIGTERM`.
 
 ## Source systems
@@ -44,7 +44,9 @@ The exit code is `1` when the run is aborted, does not finish within 30 minutes,
 
 The Shopware 5 source is `dockware/dev:<version>` with `SwagMigrationConnector` and the fixture `fixtures/shopware5/shopware5x.sql`. `src/sources/shopware5/version-map.ts` maps each minor version to its PHP and Node.js version. The connector is the latest `SwagMigrationConnector` tag.
 
-A new source system is a module under `src/sources/<type>/` with a `Dockerfile`, implementing `SourceSystem` from `src/sources/index.ts`, and an entry in `sourceTypesSchema` in `src/types.ts`.
+Expected migrated counts for the Shopware 5 fixture: 42 products, 9 categories, 25 media. The fixture has no customers and no orders yet.
+
+A new source system is a module under `src/sources/<type>/` with a `Dockerfile`, implementing `SourceSystem` from `src/sources/index.ts` including its `expectedEntityCounts`, and an entry in `sourceTypesSchema` in `src/types.ts`.
 
 ## Output
 
@@ -55,6 +57,7 @@ output
 |   |-- target.log
 |-- migration
     |-- grouped-logs.json
+    |-- entity-counts.json
     |-- raw-logs.txt
     |-- state-history.json
 ```

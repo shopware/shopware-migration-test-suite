@@ -8,6 +8,7 @@ export interface SourceCredentials {
 
 export interface SourceSystem {
     readonly gatewayName: string;
+    readonly expectedEntityCounts: Record<string, number>;
     buildArgs(version: string): Promise<Record<string, string>>;
     envVars(version: string): Record<string, string>;
     credentials(): SourceCredentials;

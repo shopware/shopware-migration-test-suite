@@ -11,7 +11,12 @@ import {
     ANSI,
     sectionHeader,
 } from 'src/lib/utils.ts';
-import type { ConnectionInfo, MigrationResult, GroupedLog } from 'src/types.ts';
+import type {
+    ConnectionInfo,
+    EntityCount,
+    GroupedLog,
+    MigrationResult,
+} from 'src/types.ts';
 
 const POLL_INTERVAL_MS = 5_000;
 const RUN_TIMEOUT_MS = 30 * 60_000;
@@ -32,6 +37,7 @@ export interface RunOptions {
     connection: ConnectionInfo;
     outputDir: string;
     allowedLogCodes?: string[];
+    expectedEntityCounts?: Record<string, number>;
 }
 
 export interface StateSnapshot {
@@ -46,13 +52,19 @@ interface ArtifactOptions {
     infraOutputDir: string;
     stateHistory: StateSnapshot[];
     logs: MigrationLog[];
+    entityCounts: EntityCount[];
     connection: ConnectionInfo;
 }
 
 export async function runMigration(
     options: RunOptions
 ): Promise<MigrationResult> {
-    const { connection, outputDir, allowedLogCodes = [] } = options;
+    const {
+        connection,
+        outputDir,
+        allowedLogCodes = [],
+        expectedEntityCounts = {},
+    } = options;
     const startedAt = Date.now();
 
     const client = new TargetAdminApiClient(
@@ -71,12 +83,16 @@ export async function runMigration(
 
     let runId = '';
     let logs: MigrationLog[] = [];
+    let entityCounts: EntityCount[] = [];
 
     try {
         log(sectionHeader('Migration'));
         log(`  ${ANSI.yellow}…${ANSI.reset} Processing records`);
 
         await client.login();
+
+        const entities = Object.keys(expectedEntityCounts);
+        const countsBefore = await countEntities(client, entities);
 
         const connectionId = await client.createConnection({
             connectionName: `mts-${Date.now()}`,
@@ -116,28 +132,42 @@ export async function runMigration(
         await waitForFinishedRun(client, runId, stateHistory);
 
         logs = await client.getLogs(runId);
+
+        const countsAfter = await countEntities(client, entities);
+
+        entityCounts = compareEntityCounts(
+            expectedEntityCounts,
+            countsBefore,
+            countsAfter
+        );
     } finally {
         await saveArtifacts({
             migrationOutputDir,
             infraOutputDir,
             stateHistory,
             logs,
+            entityCounts,
             connection,
         });
     }
 
     const groupedLogs = groupLogs(logs);
     const unresolvedErrors = countUnresolvedErrors(logs, allowedLogCodes);
+    const countsMatch = entityCounts.every(
+        (count) => count.migrated === count.expected
+    );
 
     return {
-        success: unresolvedErrors === 0,
+        success: unresolvedErrors === 0 && countsMatch,
         unresolvedErrors,
+        entityCounts,
         runId,
         elapsedMs: Date.now() - startedAt,
         artifacts: {
             groupedLogs,
             rawLogsPath: join(migrationOutputDir, 'raw-logs.txt'),
             stateHistoryPath: join(migrationOutputDir, 'state-history.json'),
+            entityCountsPath: join(migrationOutputDir, 'entity-counts.json'),
         },
     };
 }
@@ -201,6 +231,7 @@ async function saveArtifacts(opts: ArtifactOptions): Promise<void> {
         infraOutputDir,
         stateHistory,
         logs,
+        entityCounts,
         connection,
     } = opts;
 
@@ -217,6 +248,10 @@ async function saveArtifacts(opts: ArtifactOptions): Promise<void> {
             join(migrationOutputDir, 'raw-logs.txt'),
             logs.map(formatRawLog).join('\n')
         ),
+        writeFile(
+            join(migrationOutputDir, 'entity-counts.json'),
+            JSON.stringify(entityCounts, null, 2)
+        ),
         saveContainerLog(
             infraOutputDir,
             'source.log',
@@ -228,6 +263,32 @@ async function saveArtifacts(opts: ArtifactOptions): Promise<void> {
             connection.targetContainerName
         ),
     ]);
+}
+
+async function countEntities(
+    client: TargetAdminApiClient,
+    entities: string[]
+): Promise<Record<string, number>> {
+    const counts = await Promise.all(
+        entities.map(
+            async (entity) =>
+                [entity, await client.countEntities(entity)] as const
+        )
+    );
+
+    return Object.fromEntries(counts);
+}
+
+export function compareEntityCounts(
+    expected: Record<string, number>,
+    before: Record<string, number>,
+    after: Record<string, number>
+): EntityCount[] {
+    return Object.entries(expected).map(([entity, expectedCount]) => ({
+        entity,
+        expected: expectedCount,
+        migrated: (after[entity] ?? 0) - (before[entity] ?? 0),
+    }));
 }
 
 export function autoResolvePremapping(

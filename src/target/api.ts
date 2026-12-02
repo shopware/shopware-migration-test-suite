@@ -223,6 +223,20 @@ export class TargetAdminApiClient {
         await this.request('POST', `${MIGRATION_PREFIX}/resume-after-fixes`);
     }
 
+    async countEntities(entity: string): Promise<number> {
+        const result = await this.request<{ total: number }>(
+            'POST',
+            `/api/search/${entity.replaceAll('_', '-')}`,
+            {
+                limit: 1,
+                'total-count-mode': 1,
+                includes: { [entity]: ['id'] },
+            }
+        );
+
+        return result.total;
+    }
+
     async getLogs(runId: string): Promise<MigrationLog[]> {
         const logs: MigrationLog[] = [];
 

@@ -63,6 +63,7 @@ async function main(): Promise<void> {
             connection: environment.connection,
             outputDir,
             allowedLogCodes: values['allow-log-code'],
+            expectedEntityCounts: environment.expectedEntityCounts,
         });
 
         log(sectionHeader('Result'));
@@ -73,6 +74,17 @@ async function main(): Promise<void> {
         log(`  ${'Duration:'.padEnd(19)}${formatDuration(result.elapsedMs)}`);
         log(`  ${'Run ID:'.padEnd(19)}${result.runId}`);
         log(`  ${'Unresolved errors:'.padEnd(19)}${result.unresolvedErrors}`);
+
+        log(sectionHeader('Entity counts'));
+
+        for (const count of result.entityCounts) {
+            const color =
+                count.migrated === count.expected ? ANSI.green : ANSI.red;
+
+            log(
+                `  ${count.entity.padEnd(19)}${color}${count.migrated}${ANSI.reset} / ${count.expected}`
+            );
+        }
 
         log(sectionHeader('Artifacts'));
         log(
