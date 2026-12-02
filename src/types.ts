@@ -1,16 +1,12 @@
 import { z } from 'zod';
 
-export const sourceTypesSchema = z.enum(['shopware5', 'shopware6', 'magento']);
+export const sourceTypesSchema = z.enum(['shopware5']);
 export type SourceTypes = z.infer<typeof sourceTypesSchema>;
-
-export const gatewayTypesSchema = z.enum(['api', 'local']);
-export type GatewayTypes = z.infer<typeof gatewayTypesSchema>;
 
 export const environmentConfigSchema = z.object({
     source: z.object({
         type: sourceTypesSchema,
         version: z.string().min(1),
-        gatewayName: gatewayTypesSchema.optional(),
     }),
     target: z.object({
         version: z.string().min(1),
@@ -23,22 +19,7 @@ export const environmentConfigSchema = z.object({
     outputDir: z.string().optional(),
 });
 
-export interface EnvironmentConfig {
-    source: {
-        type: SourceTypes;
-        version: string;
-        gatewayName?: GatewayTypes;
-    };
-    target: {
-        version: string;
-        plugin: {
-            name: string;
-            version: string;
-            localPath?: string;
-        };
-    };
-    outputDir?: string;
-}
+export type EnvironmentConfig = z.infer<typeof environmentConfigSchema>;
 
 export interface ConnectionInfo {
     sourceUrl: string;
@@ -49,7 +30,7 @@ export interface ConnectionInfo {
     sourceContainerName: string;
     targetContainerName: string;
     sourceProfileName: string;
-    sourceGatewayName: GatewayTypes;
+    sourceGatewayName: string;
     sourceApiKey: string;
     sourceApiUsername: string;
 }

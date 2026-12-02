@@ -247,7 +247,7 @@ export function autoResolvePremapping(
     });
 }
 
-function groupLogs(logs: MigrationLog[]): GroupedLog[] {
+export function groupLogs(logs: MigrationLog[]): GroupedLog[] {
     const groups = new Map<string, GroupedLog>();
 
     for (const log of logs) {

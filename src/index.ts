@@ -1,5 +1,3 @@
-import 'src/sources/index.ts';
-
 export type {
     Environment,
     EnvironmentConfig,

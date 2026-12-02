@@ -3,17 +3,16 @@ import { z } from 'zod';
 export interface VersionConfig {
     php: string;
     node: string;
-    connectorVersion: string;
 }
 
 const majorMinorSchema = z.enum(['5.4', '5.5', '5.6', '5.7']);
 type MajorMinor = z.infer<typeof majorMinorSchema>;
 
 const versionMap: Record<MajorMinor, VersionConfig> = {
-    '5.4': { php: '7.2', node: '12', connectorVersion: '2.2.0' },
-    '5.5': { php: '7.2', node: '12', connectorVersion: '2.2.0' },
-    '5.6': { php: '7.3', node: '12', connectorVersion: '2.2.0' },
-    '5.7': { php: '7.4', node: '12', connectorVersion: '2.2.0' },
+    '5.4': { php: '7.2', node: '12' },
+    '5.5': { php: '7.2', node: '12' },
+    '5.6': { php: '7.3', node: '12' },
+    '5.7': { php: '7.4', node: '12' },
 };
 
 export function lookupVersion(version: string): VersionConfig {

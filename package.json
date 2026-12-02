@@ -4,8 +4,7 @@
     "author": "shopware AG",
     "type": "module",
     "exports": {
-        ".": "./src/index.ts",
-        "./playwright": "./src/playwright/index.ts"
+        ".": "./src/index.ts"
     },
     "scripts": {
         "fmt": "oxfmt",
@@ -14,7 +13,7 @@
         "lint:fix": "oxlint --fix",
         "lint:types": "tsc --noEmit",
         "proof": "bun run src/cli.ts",
-        "proof:ci": "bun run src/cli.ts"
+        "test": "bun test"
     },
     "dependencies": {
         "zod": "^4.6.7"

@@ -1,7 +1,7 @@
 ARG VERSION=5.7.14
 FROM dockware/dev:${VERSION}
 
-ARG CONNECTOR_VERSION=2.2.0
+ARG CONNECTOR_VERSION
 
 # download and install SwagMigrationConnector
 RUN curl -fsSL "https://github.com/shopware/SwagMigrationConnector/archive/refs/tags/${CONNECTOR_VERSION}.zip" \

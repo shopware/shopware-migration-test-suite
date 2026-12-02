@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
     lint:
-        name: Lint & typecheck
+        name: Lint, typecheck & test
         runs-on: ubuntu-latest
         timeout-minutes: 10
         steps:
@@ -35,3 +35,6 @@ jobs:
 
             - name: Typecheck
               run: bun run lint:types
+
+            - name: Test
+              run: bun run test

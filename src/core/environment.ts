@@ -15,7 +15,7 @@ import {
     TARGET_ADMIN_USER,
     TARGET_ADMIN_PASSWORD,
 } from 'src/target/setup.ts';
-import { resolveSourceSystem } from 'src/sources/registry.ts';
+import { sources } from 'src/sources/index.ts';
 import {
     log,
     formatError,
@@ -35,7 +35,7 @@ export async function createEnvironment(
     onTeardownReady?: (teardown: () => Promise<void>) => void
 ): Promise<Environment> {
     const config = environmentConfigSchema.parse(rawConfig);
-    const source = resolveSourceSystem(config.source.type);
+    const source = sources[config.source.type];
 
     source.validateVersion(config.source.version);
 
@@ -51,12 +51,20 @@ export async function createEnvironment(
 
     log(sectionHeader('Environment'));
 
+    const sourceBuildArgs = await source.buildArgs(config.source.version);
+
+    log(
+        `  Source build: ${Object.entries(sourceBuildArgs)
+            .map(([key, value]) => `${key}=${value}`)
+            .join(' ')}`
+    );
+
     const composePath = await writeComposeFile({
         projectName,
         sourceContainerName,
         targetContainerName,
         sourceType: config.source.type,
-        sourceBuildArgs: source.buildArgs(config.source.version),
+        sourceBuildArgs,
         sourceEnvVars: source.envVars(config.source.version),
         targetVersion: config.target.version,
     });
@@ -102,8 +110,7 @@ export async function createEnvironment(
             sourceContainerName,
             targetContainerName,
             sourceProfileName: source.profileName(config.source.version),
-            sourceGatewayName:
-                config.source.gatewayName ?? source.defaultGateway,
+            sourceGatewayName: source.gatewayName,
             sourceApiKey: credentials.apiKey,
             sourceApiUsername: credentials.apiUsername,
         };

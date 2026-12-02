@@ -1,6 +1,18 @@
 import { shopware5 } from 'src/sources/shopware5/index.ts';
-import { registerSourceSystem } from 'src/sources/registry.ts';
+import type { SourceTypes } from 'src/types.ts';
 
-export const allSources = [shopware5];
+export interface SourceCredentials {
+    apiUsername: string;
+    apiKey: string;
+}
 
-allSources.forEach((source) => registerSourceSystem(source));
+export interface SourceSystem {
+    readonly gatewayName: string;
+    buildArgs(version: string): Promise<Record<string, string>>;
+    envVars(version: string): Record<string, string>;
+    credentials(): SourceCredentials;
+    validateVersion(version: string): void;
+    profileName(version: string): string;
+}
+
+export const sources: Record<SourceTypes, SourceSystem> = { shopware5 };

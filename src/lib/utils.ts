@@ -93,6 +93,28 @@ export function formatError(error: unknown): string {
         : String(error);
 }
 
+export function parseNameVersion(
+    flag: string,
+    raw: string | undefined
+): { name: string; version: string } {
+    if (!raw) {
+        throw new Error(`Missing required flag: --${flag}`);
+    }
+
+    const separatorIndex = raw.indexOf(':');
+
+    if (separatorIndex === -1) {
+        throw new Error(
+            `--${flag} must be in the form name:version, got: ${raw}`
+        );
+    }
+
+    return {
+        name: raw.slice(0, separatorIndex),
+        version: raw.slice(separatorIndex + 1),
+    };
+}
+
 export function formatDuration(ms: number): string {
     const s = Math.max(0, Math.round(ms / 1000));
 

@@ -6,8 +6,10 @@ import {
     formatDuration,
     log,
     ANSI,
+    parseNameVersion,
     sectionHeader,
 } from 'src/lib/utils.ts';
+import { environmentConfigSchema } from 'src/types.ts';
 
 const { values } = parseArgs({
     args: process.argv.slice(2),
@@ -29,28 +31,9 @@ async function cleanup(exitCode: number): Promise<never> {
     process.exit(exitCode);
 }
 
-function parseColonPair(
-    flag: string,
-    raw: string | undefined
-): [string, string] {
-    if (!raw) {
-        throw new Error(`Missing required flag: --${flag}`);
-    }
-
-    const idx = raw.indexOf(':');
-
-    if (idx === -1) {
-        throw new Error(
-            `--${flag} must be in the form name:version, got: ${raw}`
-        );
-    }
-
-    return [raw.slice(0, idx), raw.slice(idx + 1)];
-}
-
 async function main(): Promise<void> {
-    const [sourceType, sourceVersion] = parseColonPair('source', values.source);
-    const [pluginName, pluginVersion] = parseColonPair('plugin', values.plugin);
+    const source = parseNameVersion('source', values.source);
+    const plugin = parseNameVersion('plugin', values.plugin);
 
     if (!values.target) {
         throw new Error('Missing required flag: --target');
@@ -58,19 +41,21 @@ async function main(): Promise<void> {
 
     const outputDir = values.output ?? './output';
 
-    const environment = await createEnvironment(
-        {
-            source: { type: sourceType as never, version: sourceVersion },
-            target: {
-                version: values.target,
-                plugin: { name: pluginName, version: pluginVersion },
-            },
-            outputDir,
+    const config = environmentConfigSchema.parse({
+        source: {
+            type: source.name,
+            version: source.version,
         },
-        (teardown) => {
-            activeTeardown = teardown;
-        }
-    );
+        target: {
+            version: values.target,
+            plugin,
+        },
+        outputDir,
+    });
+
+    const environment = await createEnvironment(config, (teardown) => {
+        activeTeardown = teardown;
+    });
 
     try {
         const result = await runMigration({

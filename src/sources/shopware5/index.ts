@@ -1,10 +1,14 @@
+import { $ } from 'bun';
 import { z } from 'zod';
-import type { SourceCredentials, SourceSystem } from 'src/sources/registry.ts';
+import type { SourceCredentials, SourceSystem } from 'src/sources/index.ts';
 import { lookupVersion } from 'src/sources/shopware5/version-map.ts';
 
 const versionFormatSchema = z
     .string()
     .regex(/^\d+\.\d+/, 'Version must start with major.minor (e.g. 5.7.14)');
+
+const CONNECTOR_REPOSITORY =
+    'https://github.com/shopware/SwagMigrationConnector.git';
 
 const CREDENTIALS: SourceCredentials & { password: string } = {
     apiUsername: 'mts-api',
@@ -13,17 +17,20 @@ const CREDENTIALS: SourceCredentials & { password: string } = {
 };
 
 export const shopware5: SourceSystem = {
-    type: 'shopware5',
-    defaultGateway: 'api',
+    gatewayName: 'api',
 
     validateVersion(version) {
         lookupVersion(version);
     },
 
-    buildArgs(version) {
-        const { connectorVersion } = lookupVersion(version);
+    async buildArgs(version) {
+        const tags =
+            await $`git ls-remote --tags --refs --sort=-v:refname ${CONNECTOR_REPOSITORY}`.quiet();
 
-        return { VERSION: version, CONNECTOR_VERSION: connectorVersion };
+        return {
+            VERSION: version,
+            CONNECTOR_VERSION: parseLatestTag(tags.stdout.toString()),
+        };
     },
 
     envVars(version) {
@@ -53,3 +60,13 @@ export const shopware5: SourceSystem = {
         return `shopware${major}${minor}`;
     },
 };
+
+export function parseLatestTag(lsRemoteOutput: string): string {
+    const tag = lsRemoteOutput.split('\n')[0]?.split('refs/tags/')[1];
+
+    if (!tag) {
+        throw new Error('No SwagMigrationConnector tag found');
+    }
+
+    return tag;
+}
