@@ -23,6 +23,13 @@ export const shopware5: SourceSystem = {
         product: 42,
         category: 9,
         media: 25,
+        customer: 3,
+        order: 3,
+        document: 1,
+        promotion: 1,
+        product_review: 2,
+        customer_wishlist: 1,
+        newsletter_recipient: 1,
     },
 
     validateVersion(version) {
@@ -45,6 +52,7 @@ export const shopware5: SourceSystem = {
         return {
             PHP_VERSION: php,
             NODE_VERSION: node,
+            MTS_SOURCE_VERSION: version,
             MTS_SOURCE_API_USERNAME: CREDENTIALS.apiUsername,
             MTS_SOURCE_API_PASSWORD: CREDENTIALS.password,
             MTS_SOURCE_API_KEY: CREDENTIALS.apiKey,

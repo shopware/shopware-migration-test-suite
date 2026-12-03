@@ -28,6 +28,12 @@ describe('shopware5.profileName', () => {
     });
 });
 
+describe('shopware5.envVars', () => {
+    test('passes the source version into the container', () => {
+        expect(shopware5.envVars('5.4.6').MTS_SOURCE_VERSION).toBe('5.4.6');
+    });
+});
+
 describe('parseLatestTag', () => {
     test('takes the first tag of a version sorted ls-remote output', () => {
         const output = [

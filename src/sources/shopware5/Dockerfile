@@ -14,6 +14,7 @@ RUN curl -fsSL "https://github.com/shopware/SwagMigrationConnector/archive/refs/
 
 COPY fixtures/shopware5/shopware5x.sql /tmp/shopware5x.sql
 COPY fixtures/shopware5/media/ /var/www/html/media/
+COPY fixtures/shopware5/files/ /var/www/html/files/
 COPY --chmod=755 src/sources/shopware5/init.sh /source-init.sh
 
 ENTRYPOINT ["/source-init.sh"]

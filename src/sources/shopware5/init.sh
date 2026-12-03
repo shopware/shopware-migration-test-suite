@@ -23,6 +23,12 @@ log "Importing fixture data..."
 mysql -uroot -proot shopware < /tmp/shopware5x.sql
 log "Fixture data imported"
 
+# The fixture schema is from 5.7, but 5.4 names this column ID
+if [[ "${MTS_SOURCE_VERSION:-}" == 5.4.* ]]; then
+    mysql -uroot -proot shopware -e "ALTER TABLE s_order_documents CHANGE id ID int NOT NULL AUTO_INCREMENT;"
+    log "Restored 5.4 column s_order_documents.ID"
+fi
+
 cd /var/www/html
 
 # Deactivate plugins present in the database but missing from the filesystem.

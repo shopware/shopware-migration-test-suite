@@ -89,7 +89,9 @@ The action sets up Bun, runs the migration and uploads the output as artifact `m
 
 The Shopware 5 source is `dockware/dev:<version>` with `SwagMigrationConnector` and the fixture `fixtures/shopware5/shopware5x.sql`. `src/sources/shopware5/version-map.ts` maps each minor version to its PHP and Node.js version. The connector is the latest `SwagMigrationConnector` tag.
 
-Expected migrated counts for the Shopware 5 fixture: 42 products, 9 categories, 25 media. The fixture has no customers and no orders yet.
+Expected migrated counts for the Shopware 5 fixture: 42 products, 9 categories, 25 media, 3 customers, 3 orders, 1 order document, 1 promotion, 2 product reviews, 1 wishlist, 1 newsletter recipient. The orders cover a variant with a percentage voucher, a company customer with a separate shipping address paid by invoice, and a guest checkout. The shop has an English language shop with translated products and categories. The invoice PDF lives in `fixtures/shopware5/files/`.
+
+The fixture schema is from 5.7 and is used for every version. `init.sh` restores the 5.4 name of `s_order_documents.ID`.
 
 A new source system is a module under `src/sources/<type>/` with a `Dockerfile`, implementing `SourceSystem` from `src/sources/index.ts` including its `expectedEntityCounts`, and an entry in `sourceTypesSchema` in `src/types.ts`.
 
@@ -128,6 +130,21 @@ try {
     await environment.teardown();
 }
 ```
+
+## Limitations
+
+Known gaps and possible improvements.
+
+- **One schema for all Shopware 5 versions.** The fixture drops and recreates every table with the 5.7 schema, so 5.4 to 5.6 do not run on their native tables. `init.sh` patches the one known difference. A probe showed that loading only the data fails on older versions because of 5.7 only columns, for example `regulation_price` and `invoice_shipping_tax_rate`. Fix if needed: import the fixture into a temporary database and copy only the columns that exist in the native table.
+- **Only errors fail a run.** Warnings pass, for example the 44 `SWAG_MIGRATION_CONVERT_CHILD_ENTITY_FAILED` warnings for `product_media` on every version.
+- **Counts, not content.** The run compares entity totals. Prices, translations, addresses and other field values are not checked.
+- **Ten counted entities.** Sales channels, properties, manufacturers, SEO URLs, cross selling and product downloads are only covered by the error check.
+- **Fixture gaps.** No customer streams, no second currency, no second main shop.
+- **Premapping.** Every premapping takes the first available choice, so mapping choices are not tested.
+- **Rate limits.** dockware does not enforce rate limits, so the plugin's handling of a `429` is not tested.
+- **One source system.** Only Shopware 5. Shopware 6 and Magento sources are not built.
+- **Small data set.** No volume or duration checks.
+- **Unpinned connector.** The latest `SwagMigrationConnector` tag is used, so a connector release can turn runs red without a plugin change.
 
 ## Development
 
