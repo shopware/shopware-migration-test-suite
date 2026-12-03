@@ -53,6 +53,7 @@ jobs:
             - uses: actions/download-artifact@v8
               with:
                   name: SwagMigrationAssistant.zip
+                  skip-decompress: true
 
             - uses: shopware/shopware-migration-test-suite@main
               with:
