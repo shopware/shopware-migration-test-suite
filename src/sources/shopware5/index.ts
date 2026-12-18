@@ -1,5 +1,6 @@
 import { $ } from 'bun';
 import type { SourceCredentials, SourceSystem } from 'src/sources/index.ts';
+import { order20001 } from 'src/sources/shopware5/scenarios/order-20001.ts';
 import { lookupVersion, majorOf } from 'src/sources/shopware5/version-map.ts';
 
 const CONNECTOR_REPOSITORY =
@@ -27,6 +28,7 @@ export const shopware5: SourceSystem = {
         customer_wishlist: 1,
         newsletter_recipient: 1,
     },
+    scenarios: [order20001],
 
     validateVersion(version) {
         lookupVersion(version);

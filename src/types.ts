@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { Scenario, ScenarioResult } from 'src/checks/scenarios.ts';
 
 export const sourceTypesSchema = z.enum(['shopware5']);
 export type SourceTypes = z.infer<typeof sourceTypesSchema>;
@@ -37,6 +38,7 @@ export interface ConnectionInfo {
 export interface Environment {
     connection: ConnectionInfo;
     expectedEntityCounts: Record<string, number>;
+    scenarios: Scenario[];
     teardown: () => Promise<void>;
 }
 
@@ -58,6 +60,7 @@ export interface MigrationResult {
     failingLogs: number;
     failingLogGroups: GroupedLog[];
     entityCounts: EntityCount[];
+    scenarioResults: ScenarioResult[];
     runId: string;
     elapsedMs: number;
     artifacts: {

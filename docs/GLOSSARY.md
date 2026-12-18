@@ -44,6 +44,18 @@ _Avoid_: Id, natural key
 The number of records of one entity a run adds to the target, compared with the number the fixture should produce.
 _Avoid_: Total, record count
 
+**Check**:
+One rule that judges a run: the logs, the entity counts or the scenarios.
+_Avoid_: Assertion, validation
+
+**Verdict**:
+Whether a run passed, decided from all checks together.
+_Avoid_: Result, status
+
+**Mismatch**:
+One expected value of a scenario that differs from the target, named by its path.
+_Avoid_: Diff, error
+
 **Allowed log code**:
 A migration log code that does not fail a run even at error or warning level.
 _Avoid_: Ignored code, whitelist

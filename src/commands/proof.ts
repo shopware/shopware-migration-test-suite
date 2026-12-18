@@ -114,6 +114,7 @@ async function prove(
             outputDir,
             allowedLogCodes: values['allow-log-code'],
             expectedEntityCounts: environment.expectedEntityCounts,
+            scenarios: environment.scenarios,
         });
 
         const run: RunDescription = {

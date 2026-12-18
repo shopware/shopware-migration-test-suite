@@ -33,7 +33,7 @@ bun run proof \
 
 Releases are downloaded from GitHub `shopware/<name>`.
 
-The exit code is `1` when setup fails, the run is aborted or exceeds 30 minutes, the logs contain errors or warnings that are not allowed, or the entity counts differ. It is also `1` when the Admin API returns a run, log or count response that lacks a field the verdict depends on.
+The exit code is `1` when setup fails, the run is aborted or exceeds 30 minutes, the logs contain errors or warnings that are not allowed, the entity counts differ, or a scenario has a mismatch. It is also `1` when the Admin API returns a run, log or count response that lacks a field the verdict depends on.
 
 ## GitHub Action
 
@@ -88,7 +88,7 @@ The output is uploaded as artifact `migration-<source>-to-<target>`, also when t
 2. Installs the plugin in the target and starts a messenger consumer.
 3. Creates the migration connection, selects all data selections and resolves the premapping with the first available choice.
 4. Runs the migration until it is `finished`, resuming after error resolution. An `aborted` run fails at once.
-5. Compares the migrated entity counts with the expected counts of the source system.
+5. Compares the migrated entity counts with the expected counts of the source system, and checks each scenario of the source system. A scenario looks up one record in the target by business key and compares only the listed fields with hand written expected values. Arrays match in any order, numbers to 2 decimals. Scenarios live in `src/sources/<type>/scenarios/`.
 6. Writes the artifacts and tears everything down, also on failure and on `SIGINT` or `SIGTERM`.
 
 ## Source systems
@@ -116,7 +116,7 @@ The fixture migrates without warnings and covers:
 
 ## Output
 
-The CLI prints each environment and migration step with its time, the entity counts, the failing logs grouped by level, code and entity, and the result last:
+The CLI prints each environment and migration step with its time, the entity counts, the scenarios with their mismatches, the failing logs grouped by level, code and entity, and the result last:
 
 ```text
 [ Entity counts ]
@@ -124,29 +124,34 @@ The CLI prints each environment and migration step with its time, the entity cou
   ✗ product_media         40  / 41
   ✓ newsletter_recipient   1  / 1
 
+[ Scenarios ]
+  ✗ Order 20001 with a variant and a percentage voucher
+      price.calculatedTaxes.length: expected 1, got 0
+
 [ Failing logs ]
   ✗ warning  SWAG_MIGRATION_CONVERT_CHILD_ENTITY_FAILED  product_media  1
 
 [ Result ]
-  FAILURE  1 failing log, 1 count mismatch
+  FAILURE  1 failing log, 1 count mismatch, 1 scenario mismatch
   Migration 35s, total 3m 12s
   Plugin run 01a289adcd827322a2151625ada765ca
   Output /path/to/output
 ```
 
-When `GITHUB_STEP_SUMMARY` is set, as in GitHub Actions, the result, entity counts and failing logs are also written to the job summary. A run that stops with an error writes the error message there instead.
+When `GITHUB_STEP_SUMMARY` is set, as in GitHub Actions, the result, entity counts, scenarios and failing logs are also written to the job summary. A run that stops with an error writes the error message there instead.
 
 The output directory holds:
 
-| File                           | Content                                                 |
-| ------------------------------ | ------------------------------------------------------- |
-| `infrastructure/source.log`    | source container log                                    |
-| `infrastructure/target.log`    | target container log with the messenger consumer output |
-| `migration/grouped-logs.json`  | logs grouped by code, entity and level                  |
-| `migration/failing-logs.json`  | error and warning logs that fail the run, grouped       |
-| `migration/raw-logs.txt`       | one line per log entry with its field and source data   |
-| `migration/entity-counts.json` | migrated and expected count per entity                  |
-| `migration/state-history.json` | one snapshot per run step                               |
+| File                              | Content                                                      |
+| --------------------------------- | ------------------------------------------------------------ |
+| `infrastructure/source.log`       | source container log                                         |
+| `infrastructure/target.log`       | target container log with the messenger consumer output      |
+| `migration/grouped-logs.json`     | logs grouped by code, entity and level                       |
+| `migration/failing-logs.json`     | error and warning logs that fail the run, grouped            |
+| `migration/raw-logs.txt`          | one line per log entry with its field and source data        |
+| `migration/entity-counts.json`    | migrated and expected count per entity                       |
+| `migration/scenario-results.json` | mismatches per scenario with path, expected and actual value |
+| `migration/state-history.json`    | one snapshot per run step                                    |
 
 The logs are also written when the run is aborted, times out or stops in error resolution.
 

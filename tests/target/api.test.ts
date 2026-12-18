@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { TargetAdminApiClient } from 'src/target/api.ts';
+import { nestAssociations, TargetAdminApiClient } from 'src/target/api.ts';
 import { migrationLog } from '../helpers.ts';
 
 const TOTAL_LOGS = 1_203;
@@ -131,5 +131,27 @@ describe('TargetAdminApiClient response validation', () => {
                 );
             }
         );
+    });
+});
+
+describe('nestAssociations', () => {
+    test('nests dot paths and merges shared parents', () => {
+        expect(
+            nestAssociations([
+                'lineItems',
+                'deliveries.shippingMethod',
+                'deliveries.shippingOrderAddress.country',
+            ])
+        ).toEqual({
+            lineItems: { associations: {} },
+            deliveries: {
+                associations: {
+                    shippingMethod: { associations: {} },
+                    shippingOrderAddress: {
+                        associations: { country: { associations: {} } },
+                    },
+                },
+            },
+        });
     });
 });

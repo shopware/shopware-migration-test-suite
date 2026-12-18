@@ -1,3 +1,4 @@
+import type { Scenario } from 'src/checks/scenarios.ts';
 import { shopware5 } from 'src/sources/shopware5/index.ts';
 import type { SourceTypes } from 'src/types.ts';
 
@@ -9,6 +10,7 @@ export interface SourceCredentials {
 export interface SourceSystem {
     readonly gatewayName: string;
     readonly expectedEntityCounts: Record<string, number>;
+    readonly scenarios: Scenario[];
     buildArgs(version: string): Promise<Record<string, string>>;
     envVars(version: string): Record<string, string>;
     credentials(): SourceCredentials;

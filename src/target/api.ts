@@ -52,6 +52,11 @@ const migrationLogSchema = z.object({
 const runResponseSchema = z.object({ data: migrationRunSchema });
 const logsResponseSchema = z.object({ data: z.array(migrationLogSchema) });
 const countResponseSchema = z.object({ total: z.number() });
+const searchOneResponseSchema = z.object({ data: z.array(z.unknown()) });
+
+interface AssociationCriteria {
+    [name: string]: { associations: AssociationCriteria };
+}
 
 export type MigrationRun = z.infer<typeof migrationRunSchema>;
 export type MigrationLog = z.infer<typeof migrationLogSchema>;
@@ -274,6 +279,26 @@ export class TargetAdminApiClient {
         return result.total;
     }
 
+    async searchOne(
+        entity: string,
+        field: string,
+        value: string,
+        associations: string[]
+    ): Promise<unknown> {
+        const result = await this.request(
+            'POST',
+            `/api/search/${entity.replaceAll('_', '-')}`,
+            {
+                limit: 1,
+                filter: [{ type: 'equals', field, value }],
+                associations: nestAssociations(associations),
+            },
+            searchOneResponseSchema
+        );
+
+        return result.data[0] ?? null;
+    }
+
     async getLogs(runId: string): Promise<MigrationLog[]> {
         const logs: MigrationLog[] = [];
 
@@ -309,4 +334,19 @@ export class TargetAdminApiClient {
             }
         }
     }
+}
+
+export function nestAssociations(paths: string[]): AssociationCriteria {
+    const root: AssociationCriteria = {};
+
+    for (const path of paths) {
+        let level = root;
+
+        for (const name of path.split('.')) {
+            level[name] ??= { associations: {} };
+            level = level[name].associations;
+        }
+    }
+
+    return root;
 }

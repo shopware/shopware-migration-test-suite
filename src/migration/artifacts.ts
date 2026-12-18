@@ -1,6 +1,7 @@
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { findFailingLogs, groupLogs } from 'src/checks/logs.ts';
+import type { ScenarioResult } from 'src/checks/scenarios.ts';
 import { getContainerLogs } from 'src/environment/docker.ts';
 import type { StateSnapshot } from 'src/migration/runner.ts';
 import type { MigrationLog } from 'src/target/api.ts';
@@ -12,6 +13,7 @@ export interface ArtifactOptions {
     stateHistory: StateSnapshot[];
     logs: MigrationLog[];
     entityCounts: EntityCount[];
+    scenarioResults: ScenarioResult[];
     allowedLogCodes: string[];
     connection: ConnectionInfo;
 }
@@ -23,6 +25,7 @@ export async function saveArtifacts(opts: ArtifactOptions): Promise<void> {
         stateHistory,
         logs,
         entityCounts,
+        scenarioResults,
         allowedLogCodes,
         connection,
     } = opts;
@@ -44,6 +47,10 @@ export async function saveArtifacts(opts: ArtifactOptions): Promise<void> {
         writeFile(
             join(migrationOutputDir, 'raw-logs.txt'),
             logs.map(formatRawLog).join('\n')
+        ),
+        writeFile(
+            join(migrationOutputDir, 'scenario-results.json'),
+            JSON.stringify(scenarioResults, null, 2)
         ),
         writeFile(
             join(migrationOutputDir, 'entity-counts.json'),
