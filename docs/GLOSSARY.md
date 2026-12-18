@@ -16,6 +16,10 @@ _Avoid_: Destination, Shopware 6 instance
 The data set loaded into the source system before a run. One fixture serves every version of a source system.
 _Avoid_: Seed, dump, test data
 
+**Native schema**:
+The tables and columns a source system version creates itself, as opposed to the schema the fixture was dumped from.
+_Avoid_: Original schema, version schema
+
 **Run**:
 One migration of a fixture from a source system into a target, from boot to teardown.
 _Avoid_: Job, test run
