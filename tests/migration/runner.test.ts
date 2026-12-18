@@ -4,21 +4,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
     autoResolvePremapping,
-    compareEntityCounts,
-    findFailingLogs,
-    stepDurations,
-    formatRawLog,
-    groupLogs,
     runMigration,
     type RunClient,
     type StateSnapshot,
+    stepDurations,
     waitForFinishedRun,
-} from 'src/core/runner.ts';
-import type {
-    MigrationLog,
-    MigrationRun,
-    PremappingItem,
-} from 'src/target/api.ts';
+} from 'src/migration/runner.ts';
+import { migrationLog } from '../helpers.ts';
+import type { MigrationRun, PremappingItem } from 'src/target/api.ts';
 
 describe('autoResolvePremapping', () => {
     const choices = [
@@ -87,103 +80,6 @@ describe('autoResolvePremapping', () => {
     });
 });
 
-function migrationLog(
-    code: string,
-    entityName: string | null,
-    level: string,
-    overrides: Partial<MigrationLog> = {}
-): MigrationLog {
-    return {
-        id: crypto.randomUUID(),
-        runId: 'run',
-        code,
-        entityName,
-        level,
-        fieldName: null,
-        sourceData: null,
-        exceptionMessage: null,
-        ...overrides,
-    };
-}
-
-describe('groupLogs', () => {
-    test('groups by code, entity and level, most frequent first', () => {
-        const logs = [
-            migrationLog('A', 'product', 'error'),
-            migrationLog('B', 'customer', 'warning'),
-            migrationLog('B', 'customer', 'warning'),
-            migrationLog('A', 'product', 'warning'),
-        ];
-
-        expect(groupLogs(logs)).toEqual([
-            { code: 'B', count: 2, entity: 'customer', level: 'warning' },
-            { code: 'A', count: 1, entity: 'product', level: 'error' },
-            { code: 'A', count: 1, entity: 'product', level: 'warning' },
-        ]);
-    });
-});
-
-describe('findFailingLogs', () => {
-    test('counts errors and warnings, not info', () => {
-        const logs = [
-            migrationLog('A', 'product', 'error'),
-            migrationLog('B', 'product_media', 'warning'),
-            migrationLog('C', 'seo_url', 'info'),
-        ];
-
-        expect(findFailingLogs(logs, [])).toHaveLength(2);
-    });
-
-    test('skips allowed codes on every level', () => {
-        const logs = [
-            migrationLog('A', 'product', 'error'),
-            migrationLog('B', 'product_media', 'warning'),
-            migrationLog('B', 'product_media', 'warning'),
-        ];
-
-        expect(findFailingLogs(logs, ['B'])).toHaveLength(1);
-        expect(findFailingLogs(logs, ['A', 'B'])).toHaveLength(0);
-    });
-});
-
-describe('formatRawLog', () => {
-    test('appends the exception message', () => {
-        expect(
-            formatRawLog(
-                migrationLog('SWAG_MIGRATION_RUN_EXCEPTION', 'media', 'error', {
-                    exceptionMessage: 'Provided file is invalid',
-                })
-            )
-        ).toBe(
-            '[error] SWAG_MIGRATION_RUN_EXCEPTION media: Provided file is invalid'
-        );
-    });
-
-    test('marks a missing entity', () => {
-        expect(formatRawLog(migrationLog('A', null, 'info'))).toBe(
-            '[info] A -'
-        );
-    });
-
-    test('appends the field and the source data', () => {
-        expect(
-            formatRawLog(
-                migrationLog(
-                    'SWAG_MIGRATION_CONVERT_CHILD_ENTITY_FAILED',
-                    'product_media',
-                    'warning',
-                    {
-                        fieldName: 'mediaId',
-                        sourceData: { id: '7', media: null },
-                    }
-                )
-            )
-        ).toBe(
-            '[warning] SWAG_MIGRATION_CONVERT_CHILD_ENTITY_FAILED product_media.mediaId {"id":"7","media":null}'
-        );
-    });
-});
-
 describe('waitForFinishedRun', () => {
     function runClient(steps: string[]) {
         const calls: string[] = [];
@@ -236,27 +132,6 @@ describe('waitForFinishedRun', () => {
         await expect(waitForFinishedRun(client, 'run', [], 0)).rejects.toThrow(
             'Migration run run was aborted'
         );
-    });
-});
-
-describe('compareEntityCounts', () => {
-    test('compares the migrated difference with the expected count', () => {
-        expect(
-            compareEntityCounts(
-                { product: 42, media: 25 },
-                { product: 16, media: 12 },
-                { product: 58, media: 36 }
-            )
-        ).toEqual([
-            { entity: 'product', expected: 42, migrated: 42 },
-            { entity: 'media', expected: 25, migrated: 24 },
-        ]);
-    });
-
-    test('treats a missing count as zero', () => {
-        expect(compareEntityCounts({ order: 0 }, {}, {})).toEqual([
-            { entity: 'order', expected: 0, migrated: 0 },
-        ]);
     });
 });
 
@@ -323,6 +198,15 @@ describe('runMigration', () => {
             );
 
             expect(rawLogs).toBe('[error] A product');
+
+            const failingLogs = await readFile(
+                join(outputDir, 'migration', 'failing-logs.json'),
+                'utf8'
+            );
+
+            expect(JSON.parse(failingLogs)).toEqual([
+                { code: 'A', count: 1, entity: 'product', level: 'error' },
+            ]);
         } finally {
             server.stop();
             await rm(outputDir, { recursive: true, force: true });

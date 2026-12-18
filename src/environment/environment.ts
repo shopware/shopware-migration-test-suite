@@ -1,14 +1,15 @@
 import { randomBytes } from 'node:crypto';
 import {
+    assertContainerRunning,
+    dockerExec,
     writeComposeFile,
     composeUp,
     composeDown,
     getContainerPort,
     removeComposeFile,
-} from 'src/core/docker.ts';
+} from 'src/environment/docker.ts';
 import {
     waitForTargetApi,
-    waitForSourceReady,
     waitForTargetConsole,
     installPlugin,
     startMessengerConsumer,
@@ -16,14 +17,14 @@ import {
     TARGET_ADMIN_PASSWORD,
 } from 'src/target/setup.ts';
 import { sources } from 'src/sources/index.ts';
+import { retry } from 'src/lib/utils.ts';
 import {
+    heartbeat,
     log,
-    logDone,
-    formatDuration,
-    formatError,
+    LogType,
     printBox,
     sectionHeader,
-} from 'src/lib/utils.ts';
+} from 'src/output/log.ts';
 import { environmentConfigSchema } from 'src/types.ts';
 import type {
     EnvironmentConfig,
@@ -68,19 +69,19 @@ export async function createEnvironment(
     const teardown = async () => {
         const startedAt = Date.now();
 
-        process.stdout.write('\nTearing down environment...');
+        log(sectionHeader('Teardown'));
 
         await composeDown(composePath, projectName);
         await removeComposeFile(composePath);
 
-        log(` done (${formatDuration(Date.now() - startedAt)})`);
+        log('Containers removed', LogType.Done, Date.now() - startedAt);
     };
 
     onTeardownReady?.(teardown);
 
     try {
         await composeUp(composePath, projectName);
-        logDone('Containers started');
+        log('Containers started', LogType.Done);
 
         const targetPort = await getContainerPort(targetContainerName, 80);
         const targetUrl = `http://localhost:${targetPort}`;
@@ -109,7 +110,7 @@ export async function createEnvironment(
             sourceApiUsername: credentials.apiUsername,
         };
 
-        logDone('Environment ready');
+        log('Environment ready', LogType.Done);
 
         return {
             connection,
@@ -117,10 +118,30 @@ export async function createEnvironment(
             teardown,
         };
     } catch (error) {
-        log(`Environment setup failed: ${formatError(error)}`, 'error');
-
         await teardown().catch(() => {});
 
         throw error;
     }
+}
+
+async function waitForSourceReady(containerName: string): Promise<void> {
+    await retry(
+        async () => {
+            await assertContainerRunning(containerName, 'Source');
+
+            const result = await dockerExec(
+                containerName,
+                'test -f /tmp/source-ready'
+            );
+
+            if (result.exitCode !== 0) {
+                throw new Error('Source not ready');
+            }
+        },
+        120,
+        5_000,
+        heartbeat('Source initializing')
+    );
+
+    log('Source ready', LogType.Done);
 }

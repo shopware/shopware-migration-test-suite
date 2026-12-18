@@ -1,25 +1,19 @@
-import { appendFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { createEnvironment } from 'src/index.ts';
+import { formatError, parseNameVersion } from 'src/lib/utils.ts';
+import { runMigration } from 'src/migration/runner.ts';
+import { elapsedSinceStart, log, LogType } from 'src/output/log.ts';
 import {
-    entityCountLines,
-    failingLogLines,
-    failureReasons,
+    appendJobSummary,
+    errorSummary,
     jobSummary,
+    printResult,
     type RunDescription,
-} from 'src/core/report.ts';
-import { runMigration } from 'src/core/runner.ts';
-import {
-    ANSI,
-    elapsedSinceStart,
-    formatDuration,
-    formatError,
-    log,
-    parseNameVersion,
-    sectionHeader,
-} from 'src/lib/utils.ts';
-import { environmentConfigSchema, type MigrationResult } from 'src/types.ts';
+} from 'src/output/report.ts';
+import { type EnvironmentConfig, environmentConfigSchema } from 'src/types.ts';
+
+type RunLabel = Omit<RunDescription, 'totalMs'>;
 
 const { values } = parseArgs({
     args: process.argv.slice(2),
@@ -89,6 +83,27 @@ async function main(): Promise<void> {
         outputDir,
     });
 
+    const label: RunLabel = {
+        title: `${source.name} ${source.version} -> ${values.target}`,
+        plugin: `${plugin.name} ${plugin.version}`,
+    };
+
+    try {
+        await prove(config, outputDir, label);
+    } catch (error) {
+        const summary = errorSummary(label.title, error);
+
+        await appendJobSummary(summary);
+
+        throw error;
+    }
+}
+
+async function prove(
+    config: EnvironmentConfig,
+    outputDir: string,
+    label: RunLabel
+): Promise<void> {
     const environment = await createEnvironment(config, (teardown) => {
         activeTeardown = teardown;
     });
@@ -102,13 +117,13 @@ async function main(): Promise<void> {
         });
 
         const run: RunDescription = {
-            title: `${source.name} ${source.version} -> ${values.target}`,
-            plugin: `${plugin.name} ${plugin.version}`,
+            ...label,
             totalMs: elapsedSinceStart(),
         };
+        const summary = jobSummary(result, run);
 
         printResult(result, run, outputDir);
-        await writeJobSummary(result, run);
+        await appendJobSummary(summary);
 
         if (!result.success) {
             process.exitCode = 1;
@@ -119,54 +134,7 @@ async function main(): Promise<void> {
     }
 }
 
-function printResult(
-    result: MigrationResult,
-    run: RunDescription,
-    outputDir: string
-): void {
-    log(sectionHeader('Entity counts'));
-    printLines(entityCountLines(result.entityCounts));
-
-    if (result.failingLogGroups.length > 0) {
-        log(sectionHeader('Failing logs'));
-        printLines(failingLogLines(result.failingLogGroups));
-    }
-
-    const statusColor = result.success ? ANSI.green : ANSI.red;
-    const status = result.success ? 'SUCCESS' : 'FAILURE';
-    const reasons = failureReasons(result).join(', ');
-
-    log(sectionHeader('Result'));
-    log(
-        `  ${statusColor}${ANSI.bold}${status}${ANSI.reset}  ${reasons}`.trimEnd()
-    );
-    log(
-        `  Migration ${formatDuration(result.elapsedMs)}, total ${formatDuration(run.totalMs)}`
-    );
-    log(`  Plugin run ${result.runId}`);
-    log(`  Output ${resolve(outputDir)}`);
-}
-
-function printLines(lines: string[]): void {
-    for (const line of lines) {
-        log(line);
-    }
-}
-
-async function writeJobSummary(
-    result: MigrationResult,
-    run: RunDescription
-): Promise<void> {
-    const summaryPath = process.env.GITHUB_STEP_SUMMARY;
-
-    if (!summaryPath) {
-        return;
-    }
-
-    await appendFile(summaryPath, jobSummary(result, run));
-}
-
 main().catch((error) => {
-    log(`Fatal: ${formatError(error)}`, 'error');
+    log(`Fatal: ${formatError(error)}`, LogType.Error);
     process.exitCode = 1;
 });

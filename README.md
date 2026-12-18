@@ -130,9 +130,11 @@ The CLI prints each environment and migration step with its time, the entity cou
 [ Result ]
   FAILURE  1 failing log, 1 count mismatch
   Migration 35s, total 3m 12s
+  Plugin run 01a289adcd827322a2151625ada765ca
+  Output /path/to/output
 ```
 
-When `GITHUB_STEP_SUMMARY` is set, as in GitHub Actions, the result, entity counts and failing logs are also written to the job summary.
+When `GITHUB_STEP_SUMMARY` is set, as in GitHub Actions, the result, entity counts and failing logs are also written to the job summary. A run that stops with an error writes the error message there instead.
 
 The output directory holds:
 
@@ -141,6 +143,7 @@ The output directory holds:
 | `infrastructure/source.log`    | source container log                                    |
 | `infrastructure/target.log`    | target container log with the messenger consumer output |
 | `migration/grouped-logs.json`  | logs grouped by code, entity and level                  |
+| `migration/failing-logs.json`  | error and warning logs that fail the run, grouped       |
 | `migration/raw-logs.txt`       | one line per log entry with its field and source data   |
 | `migration/entity-counts.json` | migrated and expected count per entity                  |
 | `migration/state-history.json` | one snapshot per run step                               |

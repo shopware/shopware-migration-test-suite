@@ -2,7 +2,7 @@ import { rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { $ } from 'bun';
-import { log } from 'src/lib/utils.ts';
+import { log, LogType } from 'src/output/log.ts';
 
 const PACKAGE_ROOT = join(import.meta.dir, '../..');
 
@@ -107,7 +107,7 @@ export async function composeDown(
     if (exitCode !== 0) {
         log(
             `docker compose down failed (exit ${exitCode})\n${stderr}`,
-            'error'
+            LogType.Error
         );
     }
 }
@@ -121,7 +121,7 @@ export async function dockerExec(
         .nothrow();
 
     return {
-        exitCode: result.exitCode ?? 1,
+        exitCode: result.exitCode,
         stdout: result.stdout.toString(),
         stderr: result.stderr.toString(),
     };
@@ -166,4 +166,22 @@ export async function getContainerLogs(containerName: string): Promise<string> {
 
 export async function removeComposeFile(composePath: string): Promise<void> {
     await rm(composePath, { force: true });
+}
+
+export async function assertContainerRunning(
+    containerName: string,
+    label: string
+): Promise<void> {
+    const result =
+        await $`docker inspect --format {{.State.Status}} ${containerName}`
+            .quiet()
+            .nothrow();
+
+    const status = result.stdout.toString().trim();
+
+    if (status !== 'running') {
+        throw new Error(
+            `${label} container exited unexpectedly (status: ${status})`
+        );
+    }
 }

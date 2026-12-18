@@ -23,7 +23,7 @@ node_modules
 coverage
 
 # dist
-output
+/output
 dist
 build
 

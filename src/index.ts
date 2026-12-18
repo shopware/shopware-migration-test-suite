@@ -6,4 +6,4 @@ export type {
     GroupedLog,
 } from 'src/types.ts';
 
-export { createEnvironment } from 'src/core/environment.ts';
+export { createEnvironment } from 'src/environment/environment.ts';

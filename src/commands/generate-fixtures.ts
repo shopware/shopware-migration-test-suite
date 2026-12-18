@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { log } from 'src/lib/utils.ts';
+import { log } from 'src/output/log.ts';
 import { generateNativeDump } from 'src/sources/shopware5/native-dump.ts';
 import {
     SOURCE_DUMP_MAJOR,

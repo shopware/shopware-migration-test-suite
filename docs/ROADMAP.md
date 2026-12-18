@@ -8,7 +8,7 @@ Known gaps and planned work, in order. Terms are defined in [GLOSSARY.md](GLOSSA
     - A scenario is one root record found by business key, with associations for related data. Scenarios are TypeScript files in `src/sources/<type>/scenarios/` and the source system lists them next to its entity counts.
     - Matching is partial: only listed keys are compared, arrays need the same length in any order, numbers match exactly. A failure reports every mismatch with its path.
     - Expected values never contain generated ids. They reach stable fields through associations, for example `paymentMethod.technicalName` or `country.iso`.
-    - Logs, entity counts and scenarios each become a check in `src/checks/` with one shared result shape. `runner.ts` only drives the migration.
+    - Scenarios become a check in `src/checks/` next to logs and entity counts, and all checks get one shared result shape. `runner.ts` only drives the migration.
     - The output gains `migration/scenario-results.json` and one console line per scenario.
     - Per version exceptions are designed only for data in `fixtures/shopware5/dropped.txt` that a scenario covers.
 2. **More fixture data.** Customer streams, a second currency, a second main shop, and data for entities that are only covered by the log check: sales channels, properties, manufacturers, SEO URLs, cross selling and product downloads.

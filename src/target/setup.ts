@@ -3,37 +3,14 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { writeFile, rm } from 'node:fs/promises';
 import { $ } from 'bun';
-import { dockerExec } from 'src/core/docker.ts';
-import {
-    retry,
-    sleep,
-    fetchWithTimeout,
-    logDone,
-    logWaiting,
-} from 'src/lib/utils.ts';
+import { assertContainerRunning, dockerExec } from 'src/environment/docker.ts';
+import { fetchWithTimeout, retry, sleep } from 'src/lib/utils.ts';
+import { heartbeat, log, LogType } from 'src/output/log.ts';
 
 export const TARGET_ADMIN_USER = 'admin';
 export const TARGET_ADMIN_PASSWORD = 'shopware';
 
 const LATEST_RELEASE = 'latest';
-
-async function assertContainerRunning(
-    containerName: string,
-    label: string
-): Promise<void> {
-    const result =
-        await $`docker inspect --format {{.State.Status}} ${containerName}`
-            .quiet()
-            .nothrow();
-
-    const status = result.stdout.toString().trim();
-
-    if (status !== 'running') {
-        throw new Error(
-            `${label} container exited unexpectedly (status: ${status})`
-        );
-    }
-}
 
 export async function waitForTargetApi(
     baseUrl: string,
@@ -46,40 +23,10 @@ export async function waitForTargetApi(
         },
         120,
         5_000,
-        (attempt) => {
-            if (attempt % 6 === 0) {
-                logWaiting('Target API starting');
-            }
-        }
+        heartbeat('Target API starting')
     );
 
-    logDone('Target API ready');
-}
-
-export async function waitForSourceReady(containerName: string): Promise<void> {
-    await retry(
-        async () => {
-            await assertContainerRunning(containerName, 'Source');
-
-            const result =
-                await $`docker exec ${containerName} test -f /tmp/source-ready`
-                    .quiet()
-                    .nothrow();
-
-            if ((result.exitCode ?? 1) !== 0) {
-                throw new Error('Source not ready');
-            }
-        },
-        120,
-        5_000,
-        (attempt) => {
-            if (attempt % 6 === 0) {
-                logWaiting('Source initializing');
-            }
-        }
-    );
-
-    logDone('Source ready');
+    log('Target API ready', LogType.Done);
 }
 
 export async function waitForTargetConsole(
@@ -166,7 +113,7 @@ export async function installPlugin(
             );
         }
 
-        logDone(`${plugin.name} ${plugin.version} installed`);
+        log(`${plugin.name} ${plugin.version} installed`, LogType.Done);
     } finally {
         if (ownedZip) {
             await rm(zipPath, { force: true });
@@ -180,7 +127,7 @@ async function fetchPluginZip(name: string, version: string): Promise<string> {
 
     const url = `https://github.com/shopware/${name}/releases/${release}/${name}.zip`;
 
-    logWaiting('Fetching plugin zip');
+    log('Fetching plugin zip', LogType.Waiting);
 
     const response = await fetchWithTimeout(url, 60_000);
 

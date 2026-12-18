@@ -1,9 +1,10 @@
 import { describe, expect, test } from 'bun:test';
 import {
     entityCountLines,
+    errorSummary,
     failingLogLines,
     jobSummary,
-} from 'src/core/report.ts';
+} from 'src/output/report.ts';
 import type { GroupedLog, MigrationResult } from 'src/types.ts';
 
 function plain(lines: string[]): string[] {
@@ -61,7 +62,7 @@ describe('failingLogLines', () => {
         const lines = failingLogLines(groups);
 
         expect(lines).toHaveLength(11);
-        expect(lines.at(-1)).toBe('  … 2 more in grouped-logs.json');
+        expect(lines.at(-1)).toBe('  … 2 more in failing-logs.json');
     });
 });
 
@@ -77,7 +78,7 @@ describe('jobSummary', () => {
             [
                 '### SUCCESS shopware5 5.7.14 -> 6.7-latest',
                 '',
-                'SwagMigrationAssistant latest, migration 35s, total 3m 12s',
+                'Migration 35s, total 3m 12s with SwagMigrationAssistant latest',
                 '',
                 '| | Entity | Migrated | Expected |',
                 '|---|---|--:|--:|',
@@ -105,5 +106,25 @@ describe('jobSummary', () => {
         );
         expect(summary).toContain('| ✗ | product | 41 | 42 |');
         expect(summary).toContain('| warning | CODE | product_media | 1 |');
+    });
+});
+
+describe('errorSummary', () => {
+    test('reports the error message of a run that did not finish', () => {
+        expect(
+            errorSummary(
+                'shopware5 5.7.14 -> 6.7-latest',
+                new Error('Migration run 01a2 was aborted')
+            )
+        ).toBe(
+            [
+                '### FAILURE shopware5 5.7.14 -> 6.7-latest',
+                '',
+                '```',
+                'Migration run 01a2 was aborted',
+                '```',
+                '',
+            ].join('\n')
+        );
     });
 });

@@ -1,25 +1,27 @@
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { type PremappingItem, TargetAdminApiClient } from 'src/target/api.ts';
-import type { MigrationLog, MigrationRun } from 'src/target/api.ts';
-import { getContainerLogs } from 'src/core/docker.ts';
 import {
-    formatDuration,
-    retry,
-    sleep,
-    log,
-    logDone,
-    sectionHeader,
-} from 'src/lib/utils.ts';
+    compareEntityCounts,
+    countEntities,
+    countMatches,
+} from 'src/checks/entity-counts.ts';
+import { findFailingLogs, groupLogs } from 'src/checks/logs.ts';
+import { formatDuration, retry, sleep } from 'src/lib/utils.ts';
+import { saveArtifacts } from 'src/migration/artifacts.ts';
+import { log, LogType, sectionHeader } from 'src/output/log.ts';
+import {
+    type MigrationLog,
+    type MigrationRun,
+    type PremappingItem,
+    TargetAdminApiClient,
+} from 'src/target/api.ts';
 import type {
     ConnectionInfo,
     EntityCount,
-    GroupedLog,
     MigrationResult,
 } from 'src/types.ts';
 
 const POLL_INTERVAL_MS = 1_000;
-const FAILING_LOG_LEVELS = new Set(['error', 'warning']);
 const RUN_TIMEOUT_MS = 30 * 60_000;
 
 const STEP = {
@@ -46,15 +48,6 @@ export interface StateSnapshot {
     step: string;
     progress: number;
     total: number;
-}
-
-interface ArtifactOptions {
-    migrationOutputDir: string;
-    infraOutputDir: string;
-    stateHistory: StateSnapshot[];
-    logs: MigrationLog[];
-    entityCounts: EntityCount[];
-    connection: ConnectionInfo;
 }
 
 export async function runMigration(
@@ -153,15 +146,14 @@ export async function runMigration(
             stateHistory,
             logs,
             entityCounts,
+            allowedLogCodes,
             connection,
         });
     }
 
     const groupedLogs = groupLogs(logs);
     const failingLogs = findFailingLogs(logs, allowedLogCodes);
-    const countsMatch = entityCounts.every(
-        (count) => count.migrated === count.expected
-    );
+    const countsMatch = entityCounts.every(countMatches);
 
     return {
         success: failingLogs.length === 0 && countsMatch,
@@ -230,7 +222,7 @@ function recordStep(stateHistory: StateSnapshot[], run: MigrationRun): void {
     const endedStep = stepDurations(stateHistory).at(-1);
 
     if (endedStep) {
-        logDone(endedStep.step, endedStep.durationMs);
+        log(endedStep.step, LogType.Done, endedStep.durationMs);
     }
 }
 
@@ -246,72 +238,6 @@ export function stepDurations(
                 Date.parse(next.timestamp) - Date.parse(previous.timestamp),
         };
     });
-}
-
-async function saveArtifacts(opts: ArtifactOptions): Promise<void> {
-    const {
-        migrationOutputDir,
-        infraOutputDir,
-        stateHistory,
-        logs,
-        entityCounts,
-        connection,
-    } = opts;
-
-    await Promise.allSettled([
-        writeFile(
-            join(migrationOutputDir, 'state-history.json'),
-            JSON.stringify(stateHistory, null, 2)
-        ),
-        writeFile(
-            join(migrationOutputDir, 'grouped-logs.json'),
-            JSON.stringify(groupLogs(logs), null, 2)
-        ),
-        writeFile(
-            join(migrationOutputDir, 'raw-logs.txt'),
-            logs.map(formatRawLog).join('\n')
-        ),
-        writeFile(
-            join(migrationOutputDir, 'entity-counts.json'),
-            JSON.stringify(entityCounts, null, 2)
-        ),
-        saveContainerLog(
-            infraOutputDir,
-            'source.log',
-            connection.sourceContainerName
-        ),
-        saveContainerLog(
-            infraOutputDir,
-            'target.log',
-            connection.targetContainerName
-        ),
-    ]);
-}
-
-async function countEntities(
-    client: TargetAdminApiClient,
-    entities: string[]
-): Promise<Record<string, number>> {
-    const counts = await Promise.all(
-        entities.map(
-            async (entity) =>
-                [entity, await client.countEntities(entity)] as const
-        )
-    );
-
-    return Object.fromEntries(counts);
-}
-
-export function compareEntityCounts(
-    expected: Record<string, number>,
-    before: Record<string, number>,
-    after: Record<string, number>
-): EntityCount[] {
-    return Object.entries(expected).map(([entity, expectedCount]) => ({
-        entity,
-        expected: expectedCount,
-        migrated: (after[entity] ?? 0) - (before[entity] ?? 0),
-    }));
 }
 
 export function autoResolvePremapping(
@@ -336,57 +262,4 @@ export function autoResolvePremapping(
 
         return { ...group, mapping: resolved };
     });
-}
-
-export function formatRawLog(log: MigrationLog): string {
-    const field = log.fieldName ? `.${log.fieldName}` : '';
-    const message = log.exceptionMessage ? `: ${log.exceptionMessage}` : '';
-    const source = log.sourceData ? ` ${JSON.stringify(log.sourceData)}` : '';
-
-    return `[${log.level}] ${log.code} ${log.entityName ?? '-'}${field}${message}${source}`;
-}
-
-export function groupLogs(logs: MigrationLog[]): GroupedLog[] {
-    const groups = new Map<string, GroupedLog>();
-
-    for (const log of logs) {
-        const key = `${log.code}|${log.entityName ?? ''}|${log.level}`;
-        const existing = groups.get(key);
-
-        if (existing) {
-            existing.count += 1;
-        } else {
-            groups.set(key, {
-                code: log.code,
-                count: 1,
-                entity: log.entityName,
-                level: log.level,
-            });
-        }
-    }
-
-    return [...groups.values()].sort((a, b) => b.count - a.count);
-}
-
-async function saveContainerLog(
-    dir: string,
-    filename: string,
-    containerName: string
-): Promise<void> {
-    const log = await getContainerLogs(containerName).catch(
-        (e) => `Error collecting logs: ${e}`
-    );
-
-    await writeFile(join(dir, filename), log);
-}
-
-export function findFailingLogs(
-    logs: MigrationLog[],
-    allowedLogCodes: string[]
-): MigrationLog[] {
-    const allowed = new Set(allowedLogCodes);
-
-    return logs.filter(
-        (l) => FAILING_LOG_LEVELS.has(l.level) && !allowed.has(l.code)
-    );
 }
