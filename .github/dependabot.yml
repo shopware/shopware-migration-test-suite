@@ -1,22 +1,36 @@
 version: 2
-multi-ecosystem-groups:
-    dependencies:
-        schedule:
-            interval: 'weekly'
-        reviewers:
-            - 'shopware/product-cc-after-sales'
-        commit-message:
-            prefix: 'chore'
-
 updates:
     - package-ecosystem: 'github-actions'
       directory: '/'
-      patterns:
-          - '*'
-      multi-ecosystem-group: 'dependencies'
+      schedule:
+          interval: 'monthly'
+          time: '06:00'
+          timezone: 'Europe/Berlin'
+      cooldown:
+          default-days: 7
+      reviewers:
+          - 'larskemper'
+      commit-message:
+          prefix: 'chore'
+      groups:
+          github-actions:
+              patterns:
+                  - '*'
 
     - package-ecosystem: 'bun'
       directory: '/'
-      patterns:
-          - '*'
-      multi-ecosystem-group: 'dependencies'
+      schedule:
+          interval: 'monthly'
+          time: '06:00'
+          timezone: 'Europe/Berlin'
+      cooldown:
+          default-days: 7
+          semver-major-days: 30
+      reviewers:
+          - 'larskemper'
+      commit-message:
+          prefix: 'chore'
+      groups:
+          bun:
+              patterns:
+                  - '*'
