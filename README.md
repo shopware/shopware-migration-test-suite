@@ -116,6 +116,26 @@ The fixture migrates without warnings and covers:
 
 ## Output
 
+The CLI prints each environment and migration step with its time, the entity counts, the failing logs grouped by level, code and entity, and the result last:
+
+```text
+[ Entity counts ]
+  ✓ product               42  / 42
+  ✗ product_media         40  / 41
+  ✓ newsletter_recipient   1  / 1
+
+[ Failing logs ]
+  ✗ warning  SWAG_MIGRATION_CONVERT_CHILD_ENTITY_FAILED  product_media  1
+
+[ Result ]
+  FAILURE  1 failing log, 1 count mismatch
+  Migration 35s, total 3m 12s
+```
+
+When `GITHUB_STEP_SUMMARY` is set, as in GitHub Actions, the result, entity counts and failing logs are also written to the job summary.
+
+The output directory holds:
+
 | File                           | Content                                                 |
 | ------------------------------ | ------------------------------------------------------- |
 | `infrastructure/source.log`    | source container log                                    |

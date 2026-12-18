@@ -4,7 +4,13 @@ import { tmpdir } from 'node:os';
 import { writeFile, rm } from 'node:fs/promises';
 import { $ } from 'bun';
 import { dockerExec } from 'src/core/docker.ts';
-import { retry, sleep, fetchWithTimeout, log, ANSI } from 'src/lib/utils.ts';
+import {
+    retry,
+    sleep,
+    fetchWithTimeout,
+    logDone,
+    logWaiting,
+} from 'src/lib/utils.ts';
 
 export const TARGET_ADMIN_USER = 'admin';
 export const TARGET_ADMIN_PASSWORD = 'shopware';
@@ -42,14 +48,12 @@ export async function waitForTargetApi(
         5_000,
         (attempt) => {
             if (attempt % 6 === 0) {
-                log(
-                    `  ${ANSI.yellow}…${ANSI.reset} Target API starting... (${attempt * 5}s)`
-                );
+                logWaiting('Target API starting');
             }
         }
     );
 
-    log(`  ${ANSI.green}✓${ANSI.reset} Target API ready`);
+    logDone('Target API ready');
 }
 
 export async function waitForSourceReady(containerName: string): Promise<void> {
@@ -70,12 +74,12 @@ export async function waitForSourceReady(containerName: string): Promise<void> {
         5_000,
         (attempt) => {
             if (attempt % 6 === 0) {
-                log(`  Source initializing... (${attempt * 5}s)`);
+                logWaiting('Source initializing');
             }
         }
     );
 
-    log(`  ${ANSI.green}✓${ANSI.reset} Source ready`);
+    logDone('Source ready');
 }
 
 export async function waitForTargetConsole(
@@ -162,9 +166,7 @@ export async function installPlugin(
             );
         }
 
-        log(
-            `  ${ANSI.green}✓${ANSI.reset} Installed ${plugin.name} ${plugin.version}`
-        );
+        logDone(`${plugin.name} ${plugin.version} installed`);
     } finally {
         if (ownedZip) {
             await rm(zipPath, { force: true });
@@ -178,7 +180,7 @@ async function fetchPluginZip(name: string, version: string): Promise<string> {
 
     const url = `https://github.com/shopware/${name}/releases/${release}/${name}.zip`;
 
-    log(`  ${ANSI.yellow}…${ANSI.reset} Fetching plugin zip`);
+    logWaiting('Fetching plugin zip');
 
     const response = await fetchWithTimeout(url, 60_000);
 

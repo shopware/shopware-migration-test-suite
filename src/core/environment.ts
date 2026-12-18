@@ -18,8 +18,9 @@ import {
 import { sources } from 'src/sources/index.ts';
 import {
     log,
+    logDone,
+    formatDuration,
     formatError,
-    ANSI,
     printBox,
     sectionHeader,
 } from 'src/lib/utils.ts';
@@ -45,8 +46,9 @@ export async function createEnvironment(
     const targetContainerName = `mts-target-${runId}`;
 
     printBox([
-        `Migration Run #${runId}`,
-        `${config.source.type}  ${config.source.version}  ->  ${config.target.version}`,
+        `Run ${runId}`,
+        `${config.source.type} ${config.source.version}  ->  ${config.target.version}`,
+        `${config.target.plugin.name} ${config.target.plugin.version}`,
     ]);
 
     log(sectionHeader('Environment'));
@@ -64,17 +66,21 @@ export async function createEnvironment(
     });
 
     const teardown = async () => {
-        log('\nTearing down environment...');
+        const startedAt = Date.now();
+
+        process.stdout.write('\nTearing down environment...');
 
         await composeDown(composePath, projectName);
         await removeComposeFile(composePath);
+
+        log(` done (${formatDuration(Date.now() - startedAt)})`);
     };
 
     onTeardownReady?.(teardown);
 
     try {
         await composeUp(composePath, projectName);
-        log(`  ${ANSI.green}✓${ANSI.reset} Containers started`);
+        logDone('Containers started');
 
         const targetPort = await getContainerPort(targetContainerName, 80);
         const targetUrl = `http://localhost:${targetPort}`;
@@ -103,7 +109,7 @@ export async function createEnvironment(
             sourceApiUsername: credentials.apiUsername,
         };
 
-        log(`  ${ANSI.green}✓${ANSI.reset} Environment ready`);
+        logDone('Environment ready');
 
         return {
             connection,

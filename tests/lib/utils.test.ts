@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { parseNameVersion } from 'src/lib/utils.ts';
+import { formatTable, parseNameVersion } from 'src/lib/utils.ts';
 
 describe('parseNameVersion', () => {
     test('splits name and version', () => {
@@ -26,5 +26,19 @@ describe('parseNameVersion', () => {
         expect(() =>
             parseNameVersion('plugin', 'SwagMigrationAssistant')
         ).toThrow('--plugin must be in the form name:version');
+    });
+});
+
+describe('formatTable', () => {
+    test('sizes columns from the longest cell and right aligns numbers', () => {
+        const rows = [
+            ['product', '42', '/ 42'],
+            ['newsletter_recipient', '1', '/ 1'],
+        ];
+
+        expect(formatTable(rows, [1])).toEqual([
+            'product               42  / 42',
+            'newsletter_recipient   1  / 1',
+        ]);
     });
 });

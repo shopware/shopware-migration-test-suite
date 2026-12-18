@@ -8,7 +8,7 @@ import {
     retry,
     sleep,
     log,
-    ANSI,
+    logDone,
     sectionHeader,
 } from 'src/lib/utils.ts';
 import type {
@@ -18,7 +18,7 @@ import type {
     MigrationResult,
 } from 'src/types.ts';
 
-const POLL_INTERVAL_MS = 5_000;
+const POLL_INTERVAL_MS = 1_000;
 const FAILING_LOG_LEVELS = new Set(['error', 'warning']);
 const RUN_TIMEOUT_MS = 30 * 60_000;
 
@@ -88,7 +88,6 @@ export async function runMigration(
 
     try {
         log(sectionHeader('Migration'));
-        log(`  ${ANSI.yellow}…${ANSI.reset} Processing records`);
 
         await client.login();
 
@@ -159,14 +158,15 @@ export async function runMigration(
     }
 
     const groupedLogs = groupLogs(logs);
-    const failingLogs = countFailingLogs(logs, allowedLogCodes);
+    const failingLogs = findFailingLogs(logs, allowedLogCodes);
     const countsMatch = entityCounts.every(
         (count) => count.migrated === count.expected
     );
 
     return {
-        success: failingLogs === 0 && countsMatch,
-        failingLogs,
+        success: failingLogs.length === 0 && countsMatch,
+        failingLogs: failingLogs.length,
+        failingLogGroups: groupLogs(failingLogs),
         entityCounts,
         runId,
         elapsedMs: Date.now() - startedAt,
@@ -227,9 +227,25 @@ function recordStep(stateHistory: StateSnapshot[], run: MigrationRun): void {
 
     stateHistory.push(snapshot);
 
-    log(
-        `    ${snapshot.step.padEnd(20)} ${String(snapshot.progress).padStart(3)} / ${snapshot.total}`
-    );
+    const endedStep = stepDurations(stateHistory).at(-1);
+
+    if (endedStep) {
+        logDone(endedStep.step, endedStep.durationMs);
+    }
+}
+
+export function stepDurations(
+    stateHistory: StateSnapshot[]
+): Array<{ step: string; durationMs: number }> {
+    return stateHistory.slice(1).map((next, index) => {
+        const previous = stateHistory[index];
+
+        return {
+            step: previous.step,
+            durationMs:
+                Date.parse(next.timestamp) - Date.parse(previous.timestamp),
+        };
+    });
 }
 
 async function saveArtifacts(opts: ArtifactOptions): Promise<void> {
@@ -364,13 +380,13 @@ async function saveContainerLog(
     await writeFile(join(dir, filename), log);
 }
 
-export function countFailingLogs(
+export function findFailingLogs(
     logs: MigrationLog[],
     allowedLogCodes: string[]
-): number {
+): MigrationLog[] {
     const allowed = new Set(allowedLogCodes);
 
     return logs.filter(
         (l) => FAILING_LOG_LEVELS.has(l.level) && !allowed.has(l.code)
-    ).length;
+    );
 }

@@ -15,6 +15,9 @@ const LOG_COLORS = {
 export type LogType = keyof typeof LOG_COLORS;
 
 const BOX_WIDTH = 64;
+const STEP_WIDTH = 40;
+const COLUMN_GAP = '  ';
+const STARTED_AT = Date.now();
 
 export function log(message: string, type: LogType = 'neutral'): void {
     const stream = type === 'error' ? process.stderr : process.stdout;
@@ -29,6 +32,59 @@ export function printBox(lines: string[]): void {
 
     process.stdout.write(
         ['┌' + border + '┐', ...rows, '└' + border + '┘'].join('\n') + '\n'
+    );
+}
+
+export function elapsedSinceStart(): number {
+    return Date.now() - STARTED_AT;
+}
+
+export function marker(ok: boolean): string {
+    return ok ? `${ANSI.green}✓${ANSI.reset}` : `${ANSI.red}✗${ANSI.reset}`;
+}
+
+export function logDone(
+    message: string,
+    durationMs: number = elapsedSinceStart()
+): void {
+    log(`  ${marker(true)} ${stepLine(message, durationMs)}`);
+}
+
+export function logWaiting(message: string): void {
+    log(
+        `  ${ANSI.yellow}…${ANSI.reset} ${stepLine(message, elapsedSinceStart())}`
+    );
+}
+
+function stepLine(message: string, durationMs: number): string {
+    const duration = formatDuration(durationMs);
+
+    return `${message.padEnd(STEP_WIDTH)}${duration.padStart(7)}`;
+}
+
+export function formatTable(
+    rows: string[][],
+    rightAlignedColumns: number[] = []
+): string[] {
+    const widths = columnWidths(rows);
+
+    return rows.map((row) =>
+        row
+            .map((cell, column) =>
+                rightAlignedColumns.includes(column)
+                    ? cell.padStart(widths[column])
+                    : cell.padEnd(widths[column])
+            )
+            .join(COLUMN_GAP)
+            .trimEnd()
+    );
+}
+
+function columnWidths(rows: string[][]): number[] {
+    const columnCount = Math.max(0, ...rows.map((row) => row.length));
+
+    return Array.from({ length: columnCount }, (_, column) =>
+        Math.max(...rows.map((row) => row[column].length))
     );
 }
 

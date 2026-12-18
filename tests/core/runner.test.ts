@@ -5,7 +5,8 @@ import { join } from 'node:path';
 import {
     autoResolvePremapping,
     compareEntityCounts,
-    countFailingLogs,
+    findFailingLogs,
+    stepDurations,
     formatRawLog,
     groupLogs,
     runMigration,
@@ -122,7 +123,7 @@ describe('groupLogs', () => {
     });
 });
 
-describe('countFailingLogs', () => {
+describe('findFailingLogs', () => {
     test('counts errors and warnings, not info', () => {
         const logs = [
             migrationLog('A', 'product', 'error'),
@@ -130,7 +131,7 @@ describe('countFailingLogs', () => {
             migrationLog('C', 'seo_url', 'info'),
         ];
 
-        expect(countFailingLogs(logs, [])).toBe(2);
+        expect(findFailingLogs(logs, [])).toHaveLength(2);
     });
 
     test('skips allowed codes on every level', () => {
@@ -140,8 +141,8 @@ describe('countFailingLogs', () => {
             migrationLog('B', 'product_media', 'warning'),
         ];
 
-        expect(countFailingLogs(logs, ['B'])).toBe(1);
-        expect(countFailingLogs(logs, ['A', 'B'])).toBe(0);
+        expect(findFailingLogs(logs, ['B'])).toHaveLength(1);
+        expect(findFailingLogs(logs, ['A', 'B'])).toHaveLength(0);
     });
 });
 
@@ -326,5 +327,48 @@ describe('runMigration', () => {
             server.stop();
             await rm(outputDir, { recursive: true, force: true });
         }
+    });
+});
+
+describe('stepDurations', () => {
+    test('measures each step until the next one starts', () => {
+        const history = [
+            {
+                timestamp: '2026-12-18T10:00:00.000Z',
+                step: 'fetching',
+                progress: 0,
+                total: 0,
+            },
+            {
+                timestamp: '2026-12-18T10:00:06.000Z',
+                step: 'writing',
+                progress: 0,
+                total: 0,
+            },
+            {
+                timestamp: '2026-12-18T10:00:15.000Z',
+                step: 'finished',
+                progress: 0,
+                total: 0,
+            },
+        ];
+
+        expect(stepDurations(history)).toEqual([
+            { step: 'fetching', durationMs: 6_000 },
+            { step: 'writing', durationMs: 9_000 },
+        ]);
+    });
+
+    test('has nothing to measure before the second step', () => {
+        const history = [
+            {
+                timestamp: '2026-12-18T10:00:00.000Z',
+                step: 'fetching',
+                progress: 0,
+                total: 0,
+            },
+        ];
+
+        expect(stepDurations(history)).toEqual([]);
     });
 });

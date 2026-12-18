@@ -1,16 +1,25 @@
+import { appendFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { createEnvironment } from 'src/index.ts';
+import {
+    entityCountLines,
+    failingLogLines,
+    failureReasons,
+    jobSummary,
+    type RunDescription,
+} from 'src/core/report.ts';
 import { runMigration } from 'src/core/runner.ts';
 import {
-    formatError,
-    formatDuration,
-    log,
     ANSI,
+    elapsedSinceStart,
+    formatDuration,
+    formatError,
+    log,
     parseNameVersion,
     sectionHeader,
 } from 'src/lib/utils.ts';
-import { environmentConfigSchema } from 'src/types.ts';
+import { environmentConfigSchema, type MigrationResult } from 'src/types.ts';
 
 const { values } = parseArgs({
     args: process.argv.slice(2),
@@ -92,31 +101,14 @@ async function main(): Promise<void> {
             expectedEntityCounts: environment.expectedEntityCounts,
         });
 
-        log(sectionHeader('Result'));
+        const run: RunDescription = {
+            title: `${source.name} ${source.version} -> ${values.target}`,
+            plugin: `${plugin.name} ${plugin.version}`,
+            totalMs: elapsedSinceStart(),
+        };
 
-        const statusColor = result.success ? ANSI.green : ANSI.red;
-        const statusText = result.success ? 'SUCCESS' : 'FAILURE';
-        log(`  ${statusColor}${ANSI.bold}${statusText}${ANSI.reset}`);
-        log(`  ${'Duration:'.padEnd(19)}${formatDuration(result.elapsedMs)}`);
-        log(`  ${'Run ID:'.padEnd(19)}${result.runId}`);
-        log(`  ${'Failing logs:'.padEnd(19)}${result.failingLogs}`);
-
-        log(sectionHeader('Entity counts'));
-
-        for (const count of result.entityCounts) {
-            const color =
-                count.migrated === count.expected ? ANSI.green : ANSI.red;
-
-            log(
-                `  ${count.entity.padEnd(19)}${color}${count.migrated}${ANSI.reset} / ${count.expected}`
-            );
-        }
-
-        log(sectionHeader('Artifacts'));
-        log(
-            `  ${'state-history'.padEnd(13)}  ${result.artifacts.stateHistoryPath}`
-        );
-        log(`  ${'raw-logs'.padEnd(13)}  ${result.artifacts.rawLogsPath}`);
+        printResult(result, run, outputDir);
+        await writeJobSummary(result, run);
 
         if (!result.success) {
             process.exitCode = 1;
@@ -125,6 +117,53 @@ async function main(): Promise<void> {
         await environment.teardown();
         activeTeardown = undefined;
     }
+}
+
+function printResult(
+    result: MigrationResult,
+    run: RunDescription,
+    outputDir: string
+): void {
+    log(sectionHeader('Entity counts'));
+    printLines(entityCountLines(result.entityCounts));
+
+    if (result.failingLogGroups.length > 0) {
+        log(sectionHeader('Failing logs'));
+        printLines(failingLogLines(result.failingLogGroups));
+    }
+
+    const statusColor = result.success ? ANSI.green : ANSI.red;
+    const status = result.success ? 'SUCCESS' : 'FAILURE';
+    const reasons = failureReasons(result).join(', ');
+
+    log(sectionHeader('Result'));
+    log(
+        `  ${statusColor}${ANSI.bold}${status}${ANSI.reset}  ${reasons}`.trimEnd()
+    );
+    log(
+        `  Migration ${formatDuration(result.elapsedMs)}, total ${formatDuration(run.totalMs)}`
+    );
+    log(`  Plugin run ${result.runId}`);
+    log(`  Output ${resolve(outputDir)}`);
+}
+
+function printLines(lines: string[]): void {
+    for (const line of lines) {
+        log(line);
+    }
+}
+
+async function writeJobSummary(
+    result: MigrationResult,
+    run: RunDescription
+): Promise<void> {
+    const summaryPath = process.env.GITHUB_STEP_SUMMARY;
+
+    if (!summaryPath) {
+        return;
+    }
+
+    await appendFile(summaryPath, jobSummary(result, run));
 }
 
 main().catch((error) => {
