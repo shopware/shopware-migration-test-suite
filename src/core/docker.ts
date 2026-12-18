@@ -2,6 +2,7 @@ import { rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { $ } from 'bun';
+import { log } from 'src/lib/utils.ts';
 
 const PACKAGE_ROOT = join(import.meta.dir, '../..');
 
@@ -95,10 +96,20 @@ export async function composeDown(
             '--timeout',
             '15',
         ],
-        { stdout: 'ignore', stderr: 'ignore' }
+        { stdout: 'ignore', stderr: 'pipe' }
     );
 
-    await proc.exited;
+    const [exitCode, stderr] = await Promise.all([
+        proc.exited,
+        new Response(proc.stderr).text(),
+    ]);
+
+    if (exitCode !== 0) {
+        log(
+            `docker compose down failed (exit ${exitCode})\n${stderr}`,
+            'error'
+        );
+    }
 }
 
 export async function dockerExec(

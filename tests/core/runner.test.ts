@@ -1,10 +1,14 @@
 import { describe, expect, test } from 'bun:test';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import {
     autoResolvePremapping,
     compareEntityCounts,
     countFailingLogs,
     formatRawLog,
     groupLogs,
+    runMigration,
     type RunClient,
     type StateSnapshot,
     waitForFinishedRun,
@@ -85,7 +89,8 @@ describe('autoResolvePremapping', () => {
 function migrationLog(
     code: string,
     entityName: string | null,
-    level: string
+    level: string,
+    overrides: Partial<MigrationLog> = {}
 ): MigrationLog {
     return {
         id: crypto.randomUUID(),
@@ -96,6 +101,7 @@ function migrationLog(
         fieldName: null,
         sourceData: null,
         exceptionMessage: null,
+        ...overrides,
     };
 }
 
@@ -142,48 +148,35 @@ describe('countFailingLogs', () => {
 describe('formatRawLog', () => {
     test('appends the exception message', () => {
         expect(
-            formatRawLog({
-                id: '1',
-                runId: 'run',
-                level: 'error',
-                code: 'SWAG_MIGRATION_RUN_EXCEPTION',
-                entityName: 'media',
-                fieldName: null,
-                sourceData: null,
-                exceptionMessage: 'Provided file is invalid',
-            })
+            formatRawLog(
+                migrationLog('SWAG_MIGRATION_RUN_EXCEPTION', 'media', 'error', {
+                    exceptionMessage: 'Provided file is invalid',
+                })
+            )
         ).toBe(
             '[error] SWAG_MIGRATION_RUN_EXCEPTION media: Provided file is invalid'
         );
     });
 
     test('marks a missing entity', () => {
-        expect(
-            formatRawLog({
-                id: '1',
-                runId: 'run',
-                level: 'info',
-                code: 'A',
-                entityName: null,
-                fieldName: null,
-                sourceData: null,
-                exceptionMessage: null,
-            })
-        ).toBe('[info] A -');
+        expect(formatRawLog(migrationLog('A', null, 'info'))).toBe(
+            '[info] A -'
+        );
     });
 
     test('appends the field and the source data', () => {
         expect(
-            formatRawLog({
-                id: '1',
-                runId: 'run',
-                level: 'warning',
-                code: 'SWAG_MIGRATION_CONVERT_CHILD_ENTITY_FAILED',
-                entityName: 'product_media',
-                fieldName: 'mediaId',
-                sourceData: { id: '7', media: null },
-                exceptionMessage: null,
-            })
+            formatRawLog(
+                migrationLog(
+                    'SWAG_MIGRATION_CONVERT_CHILD_ENTITY_FAILED',
+                    'product_media',
+                    'warning',
+                    {
+                        fieldName: 'mediaId',
+                        sourceData: { id: '7', media: null },
+                    }
+                )
+            )
         ).toBe(
             '[warning] SWAG_MIGRATION_CONVERT_CHILD_ENTITY_FAILED product_media.mediaId {"id":"7","media":null}'
         );
@@ -263,5 +256,75 @@ describe('compareEntityCounts', () => {
         expect(compareEntityCounts({ order: 0 }, {}, {})).toEqual([
             { entity: 'order', expected: 0, migrated: 0 },
         ]);
+    });
+});
+
+describe('runMigration', () => {
+    function fakeTarget(request: Request): Response {
+        switch (new URL(request.url).pathname) {
+            case '/api/oauth/token':
+                return Response.json({ access_token: 'token' });
+            case '/api/search/product':
+                return Response.json({ total: 0 });
+            case '/api/search/swag-migration-general-setting':
+                return Response.json({ data: [{ id: 'setting' }] });
+            case '/api/_action/migration/data-selection':
+            case '/api/_action/migration/generate-premapping':
+                return Response.json([]);
+            case '/api/search/swag-migration-run':
+                return Response.json({ data: [{ id: 'run' }] });
+            case '/api/swag-migration-run/run':
+                return Response.json({
+                    data: {
+                        id: 'run',
+                        step: 'error-resolution',
+                        progress: null,
+                    },
+                });
+            case '/api/_action/migration/resume-after-fixes':
+                return new Response('unresolved errors', { status: 409 });
+            case '/api/search/swag-migration-logging':
+                return Response.json({
+                    data: [migrationLog('A', 'product', 'error')],
+                });
+            default:
+                return new Response(null, { status: 204 });
+        }
+    }
+
+    test('saves the logs when the run fails', async () => {
+        const server = Bun.serve({ port: 0, fetch: fakeTarget });
+        const outputDir = await mkdtemp(join(tmpdir(), 'mts-test-'));
+
+        try {
+            await expect(
+                runMigration({
+                    connection: {
+                        sourceInternalUrl: 'http://source',
+                        targetUrl: `http://localhost:${server.port}`,
+                        targetAdminUser: 'admin',
+                        targetAdminPassword: 'shopware',
+                        sourceContainerName: 'mts-test-missing-source',
+                        targetContainerName: 'mts-test-missing-target',
+                        sourceProfileName: 'shopware57',
+                        sourceGatewayName: 'api',
+                        sourceApiKey: 'key',
+                        sourceApiUsername: 'user',
+                    },
+                    outputDir,
+                    expectedEntityCounts: { product: 1 },
+                })
+            ).rejects.toThrow('resume-after-fixes → 409');
+
+            const rawLogs = await readFile(
+                join(outputDir, 'migration', 'raw-logs.txt'),
+                'utf8'
+            );
+
+            expect(rawLogs).toBe('[error] A product');
+        } finally {
+            server.stop();
+            await rm(outputDir, { recursive: true, force: true });
+        }
     });
 });

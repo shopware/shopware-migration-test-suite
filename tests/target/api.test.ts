@@ -4,6 +4,8 @@ import { TargetAdminApiClient } from 'src/target/api.ts';
 const TOTAL_LOGS = 1_203;
 
 const requestedPages: number[] = [];
+let logins = 0;
+let tokenExpired = true;
 
 const server = Bun.serve({
     port: 0,
@@ -11,7 +13,21 @@ const server = Bun.serve({
         const path = new URL(request.url).pathname;
 
         if (path === '/api/oauth/token') {
-            return Response.json({ access_token: 'token' });
+            logins += 1;
+
+            return Response.json({ access_token: `token-${logins}` });
+        }
+
+        if (path === '/api/swag-migration-run/run') {
+            if (tokenExpired) {
+                tokenExpired = false;
+
+                return new Response(null, { status: 401 });
+            }
+
+            return Response.json({
+                data: { id: 'run', step: 'writing', progress: null },
+            });
         }
 
         const { page, limit } = (await request.json()) as {
@@ -56,5 +72,23 @@ describe('TargetAdminApiClient.getLogs', () => {
         expect(logs).toHaveLength(TOTAL_LOGS);
         expect(new Set(logs.map((log) => log.id)).size).toBe(TOTAL_LOGS);
         expect(requestedPages).toEqual([1, 2, 3]);
+    });
+});
+
+describe('TargetAdminApiClient.getRun', () => {
+    test('logs in again once the token expired', async () => {
+        const client = new TargetAdminApiClient(
+            `http://localhost:${server.port}`,
+            'admin',
+            'shopware'
+        );
+
+        await client.login();
+
+        const loginsBefore = logins;
+        const run = await client.getRun('run');
+
+        expect(run.step).toBe('writing');
+        expect(logins).toBe(loginsBefore + 1);
     });
 });

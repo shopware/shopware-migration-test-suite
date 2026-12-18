@@ -1,11 +1,6 @@
 import { $ } from 'bun';
-import { z } from 'zod';
 import type { SourceCredentials, SourceSystem } from 'src/sources/index.ts';
 import { lookupVersion } from 'src/sources/shopware5/version-map.ts';
-
-const versionFormatSchema = z
-    .string()
-    .regex(/^\d+\.\d+/, 'Version must start with major.minor (e.g. 5.7.14)');
 
 const CONNECTOR_REPOSITORY =
     'https://github.com/shopware/SwagMigrationConnector.git';
@@ -23,6 +18,7 @@ export const shopware5: SourceSystem = {
         product: 42,
         category: 9,
         media: 25,
+        product_media: 41,
         customer: 3,
         order: 3,
         document: 1,
@@ -67,9 +63,7 @@ export const shopware5: SourceSystem = {
     },
 
     profileName(version) {
-        const parsed = versionFormatSchema.parse(version);
-
-        const [major, minor] = parsed.split('.');
+        const [major, minor] = version.split('.');
 
         return `shopware${major}${minor}`;
     },

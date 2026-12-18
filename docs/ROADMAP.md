@@ -12,7 +12,7 @@ Known gaps and planned work, in order. Terms are defined in [GLOSSARY.md](GLOSSA
     - Logs, entity counts and scenarios each become a check in `src/checks/` with one shared result shape. `runner.ts` only drives the migration.
     - The output gains `migration/scenario-results.json` and one console line per scenario.
     - Per version exceptions are designed only when the native schemas show a real difference.
-3. **More fixture data.** Customer streams, a second currency, a second main shop, and data for entities that are only covered by the error check: sales channels, properties, manufacturers, SEO URLs, cross selling and product downloads.
+3. **More fixture data.** Customer streams, a second currency, a second main shop, and data for entities that are only covered by the log check: sales channels, properties, manufacturers, SEO URLs, cross selling and product downloads.
 
 ## Later
 

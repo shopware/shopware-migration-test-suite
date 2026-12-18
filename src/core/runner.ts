@@ -141,6 +141,12 @@ export async function runMigration(
             countsBefore,
             countsAfter
         );
+    } catch (error) {
+        if (runId) {
+            logs = await client.getLogs(runId).catch(() => logs);
+        }
+
+        throw error;
     } finally {
         await saveArtifacts({
             migrationOutputDir,

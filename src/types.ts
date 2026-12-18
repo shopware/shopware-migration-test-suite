@@ -22,7 +22,6 @@ export const environmentConfigSchema = z.object({
 export type EnvironmentConfig = z.infer<typeof environmentConfigSchema>;
 
 export interface ConnectionInfo {
-    sourceUrl: string;
     sourceInternalUrl: string;
     targetUrl: string;
     targetAdminUser: string;

@@ -76,12 +76,7 @@ export async function createEnvironment(
         await composeUp(composePath, projectName);
         log(`  ${ANSI.green}✓${ANSI.reset} Containers started`);
 
-        const [sourcePort, targetPort] = await Promise.all([
-            getContainerPort(sourceContainerName, 80),
-            getContainerPort(targetContainerName, 80),
-        ]);
-
-        const sourceUrl = `http://localhost:${sourcePort}`;
+        const targetPort = await getContainerPort(targetContainerName, 80);
         const targetUrl = `http://localhost:${targetPort}`;
 
         await Promise.all([
@@ -96,7 +91,6 @@ export async function createEnvironment(
         const credentials = source.credentials();
 
         const connection: ConnectionInfo = {
-            sourceUrl,
             sourceInternalUrl: `http://${sourceContainerName}:80`,
             targetUrl,
             targetAdminUser: TARGET_ADMIN_USER,

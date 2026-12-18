@@ -100,15 +100,13 @@ export class TargetAdminApiClient {
         path: string,
         body?: unknown
     ): Promise<T> {
-        const response = await fetchWithTimeout(
-            `${this.baseUrl}${path}`,
-            30_000,
-            {
-                method,
-                headers: this.authHeaders,
-                body: body !== undefined ? JSON.stringify(body) : undefined,
-            }
-        );
+        let response = await this.send(method, path, body);
+
+        if (response.status === 401) {
+            await this.login();
+
+            response = await this.send(method, path, body);
+        }
 
         if (!response.ok) {
             const text = await response.text().catch(() => '');
@@ -118,6 +116,18 @@ export class TargetAdminApiClient {
         const text = await response.text();
 
         return (text ? JSON.parse(text) : null) as T;
+    }
+
+    private send(
+        method: 'GET' | 'POST' | 'PATCH',
+        path: string,
+        body?: unknown
+    ): Promise<Response> {
+        return fetchWithTimeout(`${this.baseUrl}${path}`, 30_000, {
+            method,
+            headers: this.authHeaders,
+            body: body !== undefined ? JSON.stringify(body) : undefined,
+        });
     }
 
     async createConnection(params: ConnectionParams): Promise<string> {

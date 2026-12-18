@@ -66,7 +66,9 @@ runs:
               fi
 
               while read -r code; do
-                  [ -n "$code" ] && ARGS+=(--allow-log-code "$code")
+                  if [ -n "$code" ]; then
+                      ARGS+=(--allow-log-code "$code")
+                  fi
               done <<< "$INPUT_ALLOW_LOG_CODE"
 
               echo "output=$OUTPUT" >> "$GITHUB_OUTPUT"

@@ -116,14 +116,16 @@ The fixture migrates without warnings and covers:
 
 ## Output
 
-| File                           | Content                                     |
-| ------------------------------ | ------------------------------------------- |
-| `infrastructure/source.log`    | source container log                        |
-| `infrastructure/target.log`    | target container log                        |
-| `migration/grouped-logs.json`  | logs grouped by code, entity and level      |
-| `migration/raw-logs.txt`       | one line per log entry with its source data |
-| `migration/entity-counts.json` | migrated and expected count per entity      |
-| `migration/state-history.json` | one snapshot per run step                   |
+| File                           | Content                                                 |
+| ------------------------------ | ------------------------------------------------------- |
+| `infrastructure/source.log`    | source container log                                    |
+| `infrastructure/target.log`    | target container log with the messenger consumer output |
+| `migration/grouped-logs.json`  | logs grouped by code, entity and level                  |
+| `migration/raw-logs.txt`       | one line per log entry with its field and source data   |
+| `migration/entity-counts.json` | migrated and expected count per entity                  |
+| `migration/state-history.json` | one snapshot per run step                               |
+
+The logs are also written when the run is aborted, times out or stops in error resolution.
 
 ## Library
 

@@ -3,13 +3,12 @@ export const ANSI = {
     red: '\x1b[38;2;226;38;42m',
     yellow: '\x1b[38;2;255;193;7m',
     cyan: '\x1b[38;2;0;188;212m',
-    dim: '\x1b[2m',
     bold: '\x1b[1m',
     reset: '\x1b[0m',
 } as const;
 
 const LOG_COLORS = {
-    error: '\x1b[38;2;226;38;42m',
+    error: ANSI.red,
     neutral: '',
 } as const;
 
@@ -45,7 +44,7 @@ export async function retry<T>(
     task: () => Promise<T>,
     attempts: number,
     delayMs: number,
-    onRetry?: (attempt: number, lastError: Error) => void | Promise<void>
+    onRetry?: (attempt: number) => void
 ): Promise<T> {
     for (let attempt = 1; ; attempt += 1) {
         try {
@@ -55,10 +54,7 @@ export async function retry<T>(
                 throw error;
             }
 
-            await onRetry?.(
-                attempt,
-                error instanceof Error ? error : new Error(String(error))
-            );
+            onRetry?.(attempt);
 
             await sleep(delayMs);
         }

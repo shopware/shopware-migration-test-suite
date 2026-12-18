@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { writeFile, rm } from 'node:fs/promises';
@@ -188,7 +189,7 @@ async function fetchPluginZip(name: string, version: string): Promise<string> {
     }
 
     const buffer = await response.arrayBuffer();
-    const dest = join(tmpdir(), `${name}-${version}.zip`);
+    const dest = join(tmpdir(), `${name}-${version}-${randomUUID()}.zip`);
 
     await writeFile(dest, Buffer.from(buffer));
 
@@ -200,7 +201,7 @@ export async function startMessengerConsumer(
 ): Promise<void> {
     await dockerExec(
         containerName,
-        'nohup php /var/www/html/bin/console messenger:consume async --time-limit=3600 > /tmp/messenger.log 2>&1 &'
+        'nohup php /var/www/html/bin/console messenger:consume async --time-limit=3600 > /proc/1/fd/1 2>&1 &'
     );
 
     await sleep(2_000);
