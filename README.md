@@ -99,7 +99,7 @@ The output is uploaded as artifact `migration-<source>-to-<target>`, also when t
 
 ### Shopware 5
 
-The source is `dockware/dev:<version>` with the latest `SwagMigrationConnector` tag and the fixture `fixtures/shopware5/shopware5x.sql`. The fixture schema is from 5.7 and is used for every version. Expected counts are in `src/sources/shopware5/index.ts`.
+The source is `dockware/dev:<version>` with the latest `SwagMigrationConnector` tag and the fixture dump of its major version, for example `fixtures/shopware5/5.4.sql`. Each dump has the native schema of its major version. Data an older version has no place for is listed in `fixtures/shopware5/dropped.txt`. Expected counts are in `src/sources/shopware5/index.ts`.
 
 The fixture migrates without warnings and covers:
 
@@ -157,6 +157,8 @@ bun run lint
 bun run lint:types
 bun run test
 ```
+
+`fixtures/shopware5/5.7.sql` is the Shopware 5 fixture, a dump of a 5.7.14 shop. After changing it, run `bun run fixture:generate`. The Fixtures workflow fails when the committed dumps are not up to date. It loads the fixture into `dockware/dev` of each older major version, keeps the columns that version has, and writes `5.4.sql`, `5.5.sql`, `5.6.sql` and `dropped.txt`, the data an older version has no column or table for. The releases come from `src/sources/shopware5/version-map.ts`.
 
 ## Roadmap
 

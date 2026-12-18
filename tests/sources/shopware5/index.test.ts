@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { parseLatestTag, shopware5 } from 'src/sources/shopware5/index.ts';
-import { lookupVersion } from 'src/sources/shopware5/version-map.ts';
+import { lookupVersion, majorOf } from 'src/sources/shopware5/version-map.ts';
 
 describe('lookupVersion', () => {
     test.each([
@@ -28,9 +28,12 @@ describe('shopware5.profileName', () => {
     });
 });
 
-describe('shopware5.envVars', () => {
-    test('passes the source version into the container', () => {
-        expect(shopware5.envVars('5.4.6').MTS_SOURCE_VERSION).toBe('5.4.6');
+describe('majorOf', () => {
+    test.each([
+        ['5.4.6', '5.4'],
+        ['5.7.14', '5.7'],
+    ])('maps %s to %s', (version, major) => {
+        expect(majorOf(version)).toBe(major);
     });
 });
 

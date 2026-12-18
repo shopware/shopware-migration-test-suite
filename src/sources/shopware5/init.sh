@@ -20,14 +20,8 @@ until mysql -uroot -proot shopware -e "SELECT 1 FROM s_core_shops LIMIT 1" >/dev
 log "Shopware database ready"
 
 log "Importing fixture data..."
-mysql -uroot -proot shopware < /tmp/shopware5x.sql
+mysql -uroot -proot shopware < /tmp/fixture.sql
 log "Fixture data imported"
-
-# The fixture schema is from 5.7, but 5.4 names this column ID
-if [[ "${MTS_SOURCE_VERSION:-}" == 5.4.* ]]; then
-    mysql -uroot -proot shopware -e "ALTER TABLE s_order_documents CHANGE id ID int NOT NULL AUTO_INCREMENT;"
-    log "Restored 5.4 column s_order_documents.ID"
-fi
 
 cd /var/www/html
 

@@ -1,6 +1,6 @@
 import { $ } from 'bun';
 import type { SourceCredentials, SourceSystem } from 'src/sources/index.ts';
-import { lookupVersion } from 'src/sources/shopware5/version-map.ts';
+import { lookupVersion, majorOf } from 'src/sources/shopware5/version-map.ts';
 
 const CONNECTOR_REPOSITORY =
     'https://github.com/shopware/SwagMigrationConnector.git';
@@ -38,6 +38,7 @@ export const shopware5: SourceSystem = {
 
         return {
             VERSION: version,
+            FIXTURE_MAJOR: majorOf(version),
             CONNECTOR_VERSION: parseLatestTag(tags.stdout.toString()),
         };
     },
@@ -48,7 +49,6 @@ export const shopware5: SourceSystem = {
         return {
             PHP_VERSION: php,
             NODE_VERSION: node,
-            MTS_SOURCE_VERSION: version,
             MTS_SOURCE_API_USERNAME: CREDENTIALS.apiUsername,
             MTS_SOURCE_API_PASSWORD: CREDENTIALS.password,
             MTS_SOURCE_API_KEY: CREDENTIALS.apiKey,

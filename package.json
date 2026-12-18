@@ -12,7 +12,8 @@
         "lint": "oxlint",
         "lint:fix": "oxlint --fix",
         "lint:types": "tsc --noEmit",
-        "proof": "bun run src/cli.ts",
+        "proof": "bun run src/commands/proof.ts",
+        "fixture:generate": "bun run src/commands/generate-fixtures.ts",
         "test": "bun test"
     },
     "dependencies": {

@@ -13,8 +13,12 @@ The Shopware 6 shop the data is migrated into, at one version.
 _Avoid_: Destination, Shopware 6 instance
 
 **Fixture**:
-The data set loaded into the source system before a run. One fixture serves every version of a source system.
-_Avoid_: Seed, dump, test data
+The data set loaded into the source system before a run. It is stored as one dump per major version, and only the dump of the newest major version is edited.
+_Avoid_: Seed, test data
+
+**Major version**:
+The first two numbers of a Shopware version, for example 5.4 or 6.7. Each major version has its own schema. A version like 5.7.14 is a release within the 5.7 major.
+_Avoid_: Minor version
 
 **Native schema**:
 The tables and columns a source system version creates itself, as opposed to the schema the fixture was dumped from.
