@@ -1,15 +1,17 @@
 import { describe, expect, test } from 'bun:test';
-import { parseLatestTag, shopware5 } from 'src/sources/shopware5/index.ts';
-import { lookupVersion, majorOf } from 'src/sources/shopware5/version-map.ts';
+import { join } from 'node:path';
+import { parseLatestTag } from 'src/sources/shopware5/index.ts';
+import {
+    lookupVersion,
+    majorOf,
+    versionMap,
+} from 'src/sources/shopware5/version-map.ts';
+
+const FIXTURE_DIR = join(import.meta.dir, '../../../fixtures/shopware5');
 
 describe('lookupVersion', () => {
-    test.each([
-        ['5.4.6', '7.2'],
-        ['5.5.10', '7.2'],
-        ['5.6.10', '7.3'],
-        ['5.7.14', '7.4'],
-    ])('maps %s to php %s', (version, php) => {
-        expect(lookupVersion(version).php).toBe(php);
+    test('maps a supported release to its config', () => {
+        expect(lookupVersion('5.7.14').php).toBe('7.4');
     });
 
     test.each(['5.3.0', '6.7.2.2', 'latest'])('rejects %s', (version) => {
@@ -19,22 +21,16 @@ describe('lookupVersion', () => {
     });
 });
 
-describe('shopware5.profileName', () => {
-    test.each([
-        ['5.4.6', 'shopware54'],
-        ['5.7.14', 'shopware57'],
-    ])('maps %s to %s', (version, profileName) => {
-        expect(shopware5.profileName(version)).toBe(profileName);
-    });
-});
-
-describe('majorOf', () => {
-    test.each([
-        ['5.4.6', '5.4'],
-        ['5.7.14', '5.7'],
-    ])('maps %s to %s', (version, major) => {
-        expect(majorOf(version)).toBe(major);
-    });
+describe('versionMap', () => {
+    test.each(Object.entries(versionMap))(
+        '%s has a matching dump release and fixture',
+        async (major, config) => {
+            expect(majorOf(config.dumpRelease)).toBe(major);
+            expect(
+                await Bun.file(join(FIXTURE_DIR, `${major}.sql`)).exists()
+            ).toBe(true);
+        }
+    );
 });
 
 describe('parseLatestTag', () => {

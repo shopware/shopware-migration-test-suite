@@ -3,9 +3,9 @@ import { join } from 'node:path';
 import {
     compareEntityCounts,
     countEntities,
-    countMatches,
 } from 'src/checks/entity-counts.ts';
-import { findFailingLogs, groupLogs } from 'src/checks/logs.ts';
+import { groupLogs } from 'src/checks/logs.ts';
+import { judge } from 'src/checks/verdict.ts';
 import { formatDuration, retry, sleep } from 'src/lib/utils.ts';
 import { saveArtifacts } from 'src/migration/artifacts.ts';
 import { log, LogType, sectionHeader } from 'src/output/log.ts';
@@ -152,13 +152,10 @@ export async function runMigration(
     }
 
     const groupedLogs = groupLogs(logs);
-    const failingLogs = findFailingLogs(logs, allowedLogCodes);
-    const countsMatch = entityCounts.every(countMatches);
+    const verdict = judge(logs, allowedLogCodes, entityCounts);
 
     return {
-        success: failingLogs.length === 0 && countsMatch,
-        failingLogs: failingLogs.length,
-        failingLogGroups: groupLogs(failingLogs),
+        ...verdict,
         entityCounts,
         runId,
         elapsedMs: Date.now() - startedAt,
@@ -226,7 +223,7 @@ function recordStep(stateHistory: StateSnapshot[], run: MigrationRun): void {
     }
 }
 
-export function stepDurations(
+function stepDurations(
     stateHistory: StateSnapshot[]
 ): Array<{ step: string; durationMs: number }> {
     return stateHistory.slice(1).map((next, index) => {
