@@ -316,9 +316,11 @@ export function autoResolvePremapping(
 }
 
 export function formatRawLog(log: MigrationLog): string {
+    const field = log.fieldName ? `.${log.fieldName}` : '';
     const message = log.exceptionMessage ? `: ${log.exceptionMessage}` : '';
+    const source = log.sourceData ? ` ${JSON.stringify(log.sourceData)}` : '';
 
-    return `[${log.level}] ${log.code} ${log.entityName ?? '-'}${message}`;
+    return `[${log.level}] ${log.code} ${log.entityName ?? '-'}${field}${message}${source}`;
 }
 
 export function groupLogs(logs: MigrationLog[]): GroupedLog[] {

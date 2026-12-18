@@ -93,6 +93,8 @@ describe('groupLogs', () => {
             code,
             entityName,
             level,
+            fieldName: null,
+            sourceData: null,
             exceptionMessage: null,
         };
     }
@@ -122,6 +124,8 @@ describe('formatRawLog', () => {
                 level: 'error',
                 code: 'SWAG_MIGRATION_RUN_EXCEPTION',
                 entityName: 'media',
+                fieldName: null,
+                sourceData: null,
                 exceptionMessage: 'Provided file is invalid',
             })
         ).toBe(
@@ -137,9 +141,28 @@ describe('formatRawLog', () => {
                 level: 'info',
                 code: 'A',
                 entityName: null,
+                fieldName: null,
+                sourceData: null,
                 exceptionMessage: null,
             })
         ).toBe('[info] A -');
+    });
+
+    test('appends the field and the source data', () => {
+        expect(
+            formatRawLog({
+                id: '1',
+                runId: 'run',
+                level: 'warning',
+                code: 'SWAG_MIGRATION_CONVERT_CHILD_ENTITY_FAILED',
+                entityName: 'product_media',
+                fieldName: 'mediaId',
+                sourceData: { id: '7', media: null },
+                exceptionMessage: null,
+            })
+        ).toBe(
+            '[warning] SWAG_MIGRATION_CONVERT_CHILD_ENTITY_FAILED product_media.mediaId {"id":"7","media":null}'
+        );
     });
 });
 
