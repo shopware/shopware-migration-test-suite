@@ -133,7 +133,7 @@ try {
 
 ## Roadmap
 
-Known gaps and planned work are in [docs/roadmap.md](docs/roadmap.md).
+Known gaps and planned work are in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Development
 

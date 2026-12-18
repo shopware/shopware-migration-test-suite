@@ -17,6 +17,7 @@ Known gaps and planned work, in order. Terms are defined in [GLOSSARY.md](GLOSSA
 
 ## Later
 
+- **Shopware 6 to Shopware 6.** Customers move a shop between Shopware 6 installations, for example from on premise to SaaS or PaaS and back. The plugin covers this with its Shopware 6 profile. Needs a Shopware 6 source system with its own fixture.
 - **Snapshot for change detection.** Compare chosen fields of all migrated records with the last approved run, to catch changes in records no scenario covers. Decided once the correctness checks show what they miss.
 
 ## Decided
@@ -31,4 +32,4 @@ Known gaps and planned work, in order. Terms are defined in [GLOSSARY.md](GLOSSA
 - **Rate limits.** Testing the `429` handling needs a proxy that injects errors.
 - **Volume and duration.** The fixture is small. Testing them needs a large generated fixture.
 - **Premapping choices.** Every premapping takes the first available choice, so other mapping choices are not tested.
-- **Other source systems.** Shopware 6 and Magento sources are not built.
+- **Magento.** No Magento source system.
