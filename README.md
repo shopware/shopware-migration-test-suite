@@ -88,7 +88,7 @@ The output is uploaded as artifact `migration-<source>-to-<target>`, also when t
 2. Installs the plugin in the target and starts a messenger consumer.
 3. Creates the migration connection, selects all data selections and resolves the premapping with the first available choice.
 4. Runs the migration until it is `finished`, resuming after error resolution. An `aborted` run fails at once.
-5. Compares the migrated entity counts with the expected counts of the source system, and checks each scenario of the source system. A scenario looks up one record in the target by business key and compares only the listed fields with hand written expected values. Arrays match in any order, numbers to 2 decimals. Scenarios live in `src/sources/<type>/scenarios/`.
+5. Compares the migrated entity counts with the expected counts of the source system, and checks each scenario of the source system. A scenario looks up one record in the target by business key and compares only the listed fields with hand written expected values. A scenario with a language reads the record in that language with inheritance, as a customer sees it. Arrays match in any order, numbers to 2 decimals. Scenarios live in `src/sources/<type>/scenarios/`.
 6. Writes the artifacts and tears everything down, also on failure and on `SIGINT` or `SIGTERM`.
 
 ## Source systems
@@ -190,4 +190,4 @@ bun run test
 
 ## Roadmap
 
-Known gaps and planned work are in [docs/ROADMAP.md](docs/ROADMAP.md).
+Known gaps and planned work are in [docs/ROADMAP.md](docs/ROADMAP.md). Plugin bugs the scenarios found are in [docs/PLUGIN_BUGS.md](docs/PLUGIN_BUGS.md).

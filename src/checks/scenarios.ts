@@ -1,9 +1,11 @@
+import { z } from 'zod';
 import type { TargetAdminApiClient } from 'src/target/api.ts';
 
 export interface Scenario {
     name: string;
     entity: string;
     key: { field: string; value: string };
+    language?: string;
     associations: string[];
     expected: Record<string, unknown>;
 }
@@ -26,17 +28,40 @@ export async function checkScenarios(
     const results: ScenarioResult[] = [];
 
     for (const scenario of scenarios) {
+        const languageId = scenario.language
+            ? await findLanguageId(client, scenario.language)
+            : undefined;
+
         const record = await client.searchOne(
             scenario.entity,
             scenario.key.field,
             scenario.key.value,
-            scenario.associations
+            scenario.associations,
+            languageId
         );
 
         results.push(checkScenario(scenario, record));
     }
 
     return results;
+}
+
+async function findLanguageId(
+    client: TargetAdminApiClient,
+    localeCode: string
+): Promise<string> {
+    const language = await client.searchOne(
+        'language',
+        'locale.code',
+        localeCode,
+        []
+    );
+
+    if (language === null) {
+        throw new Error(`Language ${localeCode} not found in the target`);
+    }
+
+    return z.object({ id: z.string() }).parse(language).id;
 }
 
 export function checkScenario(

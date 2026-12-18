@@ -112,14 +112,15 @@ export class TargetAdminApiClient {
         method: 'GET' | 'POST' | 'PATCH',
         path: string,
         body?: unknown,
-        schema?: z.ZodType<T>
+        schema?: z.ZodType<T>,
+        headers: Record<string, string> = {}
     ): Promise<T> {
-        let response = await this.send(method, path, body);
+        let response = await this.send(method, path, body, headers);
 
         if (response.status === 401) {
             await this.login();
 
-            response = await this.send(method, path, body);
+            response = await this.send(method, path, body, headers);
         }
 
         if (!response.ok) {
@@ -148,11 +149,12 @@ export class TargetAdminApiClient {
     private send(
         method: 'GET' | 'POST' | 'PATCH',
         path: string,
-        body?: unknown
+        body?: unknown,
+        headers: Record<string, string> = {}
     ): Promise<Response> {
         return fetchWithTimeout(`${this.baseUrl}${path}`, 30_000, {
             method,
-            headers: this.authHeaders,
+            headers: { ...this.authHeaders, ...headers },
             body: body !== undefined ? JSON.stringify(body) : undefined,
         });
     }
@@ -283,8 +285,12 @@ export class TargetAdminApiClient {
         entity: string,
         field: string,
         value: string,
-        associations: string[]
+        associations: string[],
+        languageId?: string
     ): Promise<unknown> {
+        const languageHeaders: Record<string, string> = languageId
+            ? { 'sw-language-id': languageId, 'sw-inheritance': '1' }
+            : {};
         const result = await this.request(
             'POST',
             `/api/search/${entity.replaceAll('_', '-')}`,
@@ -293,7 +299,8 @@ export class TargetAdminApiClient {
                 filter: [{ type: 'equals', field, value }],
                 associations: nestAssociations(associations),
             },
-            searchOneResponseSchema
+            searchOneResponseSchema,
+            languageHeaders
         );
 
         return result.data[0] ?? null;

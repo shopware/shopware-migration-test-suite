@@ -121,6 +121,7 @@ async function prove(
             ...label,
             totalMs: elapsedSinceStart(),
         };
+
         const summary = jobSummary(result, run);
 
         printResult(result, run, outputDir);
