@@ -89,7 +89,7 @@ The action sets up Bun, runs the migration and uploads the output as artifact `m
 
 The Shopware 5 source is `dockware/dev:<version>` with `SwagMigrationConnector` and the fixture `fixtures/shopware5/shopware5x.sql`. `src/sources/shopware5/version-map.ts` maps each minor version to its PHP and Node.js version. The connector is the latest `SwagMigrationConnector` tag.
 
-Expected migrated counts for the Shopware 5 fixture: 42 products, 9 categories, 25 media, 3 customers, 3 orders, 1 order document, 1 promotion, 2 product reviews, 1 wishlist, 1 newsletter recipient. The orders cover a variant with a percentage voucher, a company customer with a separate shipping address paid by invoice, and a guest checkout. The shop has an English language shop with translated products and categories. The invoice PDF lives in `fixtures/shopware5/files/`.
+Expected migrated counts for the Shopware 5 fixture: 42 products, 9 categories, 25 media, 3 customers, 3 orders, 1 order document, 1 promotion, 2 product reviews, 1 wishlist, 1 newsletter recipient. The orders cover a variant with a percentage voucher, a company customer with a separate shipping address paid by invoice, and a guest checkout. The shop has an English language shop with translated products and categories. The invoice PDF lives in `fixtures/shopware5/files/`. The fixture migrates without warnings.
 
 The fixture schema is from 5.7 and is used for every version. `init.sh` restores the 5.4 name of `s_order_documents.ID`.
 
