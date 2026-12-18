@@ -43,6 +43,8 @@ export interface MigrationLog {
     level: string;
     code: string;
     entityName: string | null;
+    fieldName: string | null;
+    sourceData: unknown;
     exceptionMessage: string | null;
 }
 
@@ -256,6 +258,8 @@ export class TargetAdminApiClient {
                             'level',
                             'code',
                             'entityName',
+                            'fieldName',
+                            'sourceData',
                             'exceptionMessage',
                         ],
                     },

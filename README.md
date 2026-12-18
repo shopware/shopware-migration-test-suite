@@ -109,7 +109,7 @@ output
     |-- state-history.json
 ```
 
-`raw-logs.txt` has one line per log entry with level, code, entity and exception message.
+`raw-logs.txt` has one line per log entry with level, code, entity, field, exception message and the source data as JSON.
 
 ## Library
 
@@ -131,20 +131,9 @@ try {
 }
 ```
 
-## Limitations
+## Roadmap
 
-Known gaps and possible improvements.
-
-- **One schema for all Shopware 5 versions.** The fixture drops and recreates every table with the 5.7 schema, so 5.4 to 5.6 do not run on their native tables. `init.sh` patches the one known difference. A probe showed that loading only the data fails on older versions because of 5.7 only columns, for example `regulation_price` and `invoice_shipping_tax_rate`. Fix if needed: import the fixture into a temporary database and copy only the columns that exist in the native table.
-- **Only errors fail a run.** Warnings pass, for example the 44 `SWAG_MIGRATION_CONVERT_CHILD_ENTITY_FAILED` warnings for `product_media` on every version.
-- **Counts, not content.** The run compares entity totals. Prices, translations, addresses and other field values are not checked.
-- **Ten counted entities.** Sales channels, properties, manufacturers, SEO URLs, cross selling and product downloads are only covered by the error check.
-- **Fixture gaps.** No customer streams, no second currency, no second main shop.
-- **Premapping.** Every premapping takes the first available choice, so mapping choices are not tested.
-- **Rate limits.** dockware does not enforce rate limits, so the plugin's handling of a `429` is not tested.
-- **One source system.** Only Shopware 5. Shopware 6 and Magento sources are not built.
-- **Small data set.** No volume or duration checks.
-- **Unpinned connector.** The latest `SwagMigrationConnector` tag is used, so a connector release can turn runs red without a plugin change.
+Known gaps and planned work are in [docs/roadmap.md](docs/roadmap.md).
 
 ## Development
 
