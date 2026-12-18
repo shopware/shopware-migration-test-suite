@@ -11,9 +11,8 @@
         "types": ["bun-types"],
         "resolveJsonModule": true,
         "esModuleInterop": true,
-        "baseUrl": ".",
         "paths": {
-            "src/*": ["src/*"]
+            "src/*": ["./src/*"]
         }
     },
     "include": ["src/**/*.ts", "tests/**/*.ts"]
