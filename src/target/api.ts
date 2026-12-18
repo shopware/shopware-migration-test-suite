@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { z } from 'zod';
 import { fetchWithTimeout } from 'src/lib/utils.ts';
 
 const MIGRATION_PREFIX = '/api/_action/migration';
@@ -31,22 +32,29 @@ export interface PremappingItem {
     choices: Array<{ uuid: string; description: string }>;
 }
 
-export interface MigrationRun {
-    id: string;
-    step: string;
-    progress: { progress: number; total: number } | null;
-}
+const migrationRunSchema = z.object({
+    id: z.string(),
+    step: z.string(),
+    progress: z.object({ progress: z.number(), total: z.number() }).nullable(),
+});
 
-export interface MigrationLog {
-    id: string;
-    runId: string;
-    level: string;
-    code: string;
-    entityName: string | null;
-    fieldName: string | null;
-    sourceData: unknown;
-    exceptionMessage: string | null;
-}
+const migrationLogSchema = z.object({
+    id: z.string(),
+    runId: z.string(),
+    level: z.string(),
+    code: z.string(),
+    entityName: z.string().nullable(),
+    fieldName: z.string().nullable(),
+    sourceData: z.unknown(),
+    exceptionMessage: z.string().nullable(),
+});
+
+const runResponseSchema = z.object({ data: migrationRunSchema });
+const logsResponseSchema = z.object({ data: z.array(migrationLogSchema) });
+const countResponseSchema = z.object({ total: z.number() });
+
+export type MigrationRun = z.infer<typeof migrationRunSchema>;
+export type MigrationLog = z.infer<typeof migrationLogSchema>;
 
 export class TargetAdminApiClient {
     private token: string | null = null;
@@ -98,7 +106,8 @@ export class TargetAdminApiClient {
     private async request<T>(
         method: 'GET' | 'POST' | 'PATCH',
         path: string,
-        body?: unknown
+        body?: unknown,
+        schema?: z.ZodType<T>
     ): Promise<T> {
         let response = await this.send(method, path, body);
 
@@ -114,8 +123,21 @@ export class TargetAdminApiClient {
         }
 
         const text = await response.text();
+        const json: unknown = text ? JSON.parse(text) : null;
 
-        return (text ? JSON.parse(text) : null) as T;
+        if (!schema) {
+            return json as T;
+        }
+
+        const parsed = schema.safeParse(json);
+
+        if (!parsed.success) {
+            throw new Error(
+                `${method} ${path} returned an unexpected response:\n${z.prettifyError(parsed.error)}`
+            );
+        }
+
+        return parsed.data;
     }
 
     private send(
@@ -219,9 +241,11 @@ export class TargetAdminApiClient {
     }
 
     async getRun(runId: string): Promise<MigrationRun> {
-        const result = await this.request<{ data: MigrationRun }>(
+        const result = await this.request(
             'GET',
-            `/api/swag-migration-run/${runId}`
+            `/api/swag-migration-run/${runId}`,
+            undefined,
+            runResponseSchema
         );
 
         return result.data;
@@ -236,14 +260,15 @@ export class TargetAdminApiClient {
     }
 
     async countEntities(entity: string): Promise<number> {
-        const result = await this.request<{ total: number }>(
+        const result = await this.request(
             'POST',
             `/api/search/${entity.replaceAll('_', '-')}`,
             {
                 limit: 1,
                 'total-count-mode': 1,
                 includes: { [entity]: ['id'] },
-            }
+            },
+            countResponseSchema
         );
 
         return result.total;
@@ -253,7 +278,7 @@ export class TargetAdminApiClient {
         const logs: MigrationLog[] = [];
 
         for (let page = 1; ; page += 1) {
-            const result = await this.request<{ data: MigrationLog[] }>(
+            const result = await this.request(
                 'POST',
                 '/api/search/swag-migration-logging',
                 {
@@ -273,7 +298,8 @@ export class TargetAdminApiClient {
                             'exceptionMessage',
                         ],
                     },
-                }
+                },
+                logsResponseSchema
             );
 
             logs.push(...result.data);

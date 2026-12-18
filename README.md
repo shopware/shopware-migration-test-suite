@@ -33,7 +33,7 @@ bun run proof \
 
 Releases are downloaded from GitHub `shopware/<name>`.
 
-The exit code is `1` when setup fails, the run is aborted or exceeds 30 minutes, the logs contain errors or warnings that are not allowed, or the entity counts differ.
+The exit code is `1` when setup fails, the run is aborted or exceeds 30 minutes, the logs contain errors or warnings that are not allowed, or the entity counts differ. It is also `1` when the Admin API returns a run, log or count response that lacks a field the verdict depends on.
 
 ## GitHub Action
 

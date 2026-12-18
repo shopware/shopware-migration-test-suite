@@ -46,6 +46,8 @@ const server = Bun.serve({
             level: 'info',
             code: 'CODE',
             entityName: null,
+            fieldName: null,
+            sourceData: null,
             exceptionMessage: null,
         }));
 
@@ -90,5 +92,76 @@ describe('TargetAdminApiClient.getRun', () => {
 
         expect(run.step).toBe('writing');
         expect(logins).toBe(loginsBefore + 1);
+    });
+});
+
+describe('TargetAdminApiClient response validation', () => {
+    async function rejectsWith(
+        response: unknown,
+        call: (client: TargetAdminApiClient) => Promise<unknown>,
+        path: string
+    ): Promise<void> {
+        const target = Bun.serve({
+            port: 0,
+            fetch(request) {
+                const path = new URL(request.url).pathname;
+
+                if (path === '/api/oauth/token') {
+                    return Response.json({ access_token: 'token' });
+                }
+
+                return Response.json(response);
+            },
+        });
+
+        const client = new TargetAdminApiClient(
+            `http://localhost:${target.port}`,
+            'admin',
+            'shopware'
+        );
+
+        try {
+            await client.login();
+            await expect(call(client)).rejects.toThrow(`at ${path}`);
+        } finally {
+            target.stop();
+        }
+    }
+
+    test('names a missing run step', async () => {
+        await rejectsWith(
+            { data: { id: 'run', status: 'writing', progress: null } },
+            (client) => client.getRun('run'),
+            'data.step'
+        );
+    });
+
+    test('names a renamed log level', async () => {
+        await rejectsWith(
+            {
+                data: [
+                    {
+                        id: 'log',
+                        runId: 'run',
+                        severity: 'error',
+                        code: 'CODE',
+                        entityName: null,
+                        fieldName: null,
+                        sourceData: null,
+                        exceptionMessage: null,
+                    },
+                ],
+            },
+            (client) => client.getLogs('run'),
+            'data[0].level'
+        );
+    });
+
+    test('names a missing entity total', async () => {
+        await rejectsWith(
+            { data: [] },
+            (client) => client.countEntities('product'),
+            'total'
+        );
     });
 });
