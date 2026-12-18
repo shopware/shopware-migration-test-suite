@@ -4,13 +4,14 @@ Known gaps and planned work, in order. Terms are defined in [GLOSSARY.md](GLOSSA
 
 ## Next
 
-1. **Correctness checks.** Today a run compares entity counts only, so a wrong price or a missing translation passes. Each scenario of the fixture gets hand written expected values, looked up in the target by business key. Only the listed fields are compared, so new fields in a target version do not break them. The same expected values apply to every source and target version, with an exception only where a version drops the data, as listed in `fixtures/shopware5/dropped.txt`. Entity counts stay as the breadth check. First scenarios: the variant order with a percentage voucher, the company customer with a separate shipping address paid by invoice, the guest checkout and the English translations.
+1. **Correctness checks.** Today a run compares entity counts only, so a wrong price or a missing translation passes. Each scenario of the fixture gets hand written expected values, looked up in the target by business key. Only the listed fields are compared, so new fields in a target version do not break them. The same expected values apply to every source and target version, with an exception only where a version drops the data, as listed in `fixtures/shopware5/dropped.txt`. Entity counts stay as the breadth check. First scenarios: the variant order with a percentage voucher, the company customer with a separate shipping address paid by invoice, the guest customer and the product translations.
     - A scenario is one root record found by business key, with associations for related data. Scenarios are TypeScript files in `src/sources/<type>/scenarios/` and the source system lists them next to its entity counts.
-    - Matching is partial: only listed keys are compared, arrays need the same length in any order, numbers match exactly. A failure reports every mismatch with its path.
+    - Matching is partial: only listed keys are compared, arrays need the same length in any order, numbers match to 2 decimals. A failure reports every mismatch with its path.
     - Expected values never contain generated ids. They reach stable fields through associations, for example `paymentMethod.technicalName` or `country.iso`.
-    - Scenarios become a check in `src/checks/` next to logs and entity counts, and all checks get one shared result shape. `runner.ts` only drives the migration.
+    - Scenarios become a check in `src/checks/` next to logs and entity counts. The verdict takes the scenario results as one more input. A shared result shape for all checks waits until more checks exist.
     - The output gains `migration/scenario-results.json` and one console line per scenario.
-    - Per version exceptions are designed only for data in `fixtures/shopware5/dropped.txt` that a scenario covers.
+    - Per version exceptions are designed only for data in `fixtures/shopware5/dropped.txt` that a scenario covers, and only once a run shows a real difference.
+    - A difference on the first run of a scenario is either a plugin bug, and the expected value stays, or intended behavior, and the expected value changes with a note why.
 2. **More fixture data.** Customer streams, a second currency, a second main shop, and data for entities that are only covered by the log check: sales channels, properties, manufacturers, SEO URLs, cross selling and product downloads.
 
 ## Later

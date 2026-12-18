@@ -115,6 +115,7 @@ export async function createEnvironment(
         return {
             connection,
             expectedEntityCounts: source.expectedEntityCounts,
+            scenarios: source.scenarios,
             teardown,
         };
     } catch (error) {

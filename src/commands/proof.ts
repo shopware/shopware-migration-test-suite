@@ -114,12 +114,14 @@ async function prove(
             outputDir,
             allowedLogCodes: values['allow-log-code'],
             expectedEntityCounts: environment.expectedEntityCounts,
+            scenarios: environment.scenarios,
         });
 
         const run: RunDescription = {
             ...label,
             totalMs: elapsedSinceStart(),
         };
+
         const summary = jobSummary(result, run);
 
         printResult(result, run, outputDir);
