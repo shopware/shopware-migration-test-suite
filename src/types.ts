@@ -56,7 +56,7 @@ export interface GroupedLog {
 
 export interface MigrationResult {
     success: boolean;
-    unresolvedErrors: number;
+    failingLogs: number;
     entityCounts: EntityCount[];
     runId: string;
     elapsedMs: number;

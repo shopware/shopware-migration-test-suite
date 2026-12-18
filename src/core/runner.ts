@@ -19,6 +19,7 @@ import type {
 } from 'src/types.ts';
 
 const POLL_INTERVAL_MS = 5_000;
+const FAILING_LOG_LEVELS = new Set(['error', 'warning']);
 const RUN_TIMEOUT_MS = 30 * 60_000;
 
 const STEP = {
@@ -152,14 +153,14 @@ export async function runMigration(
     }
 
     const groupedLogs = groupLogs(logs);
-    const unresolvedErrors = countUnresolvedErrors(logs, allowedLogCodes);
+    const failingLogs = countFailingLogs(logs, allowedLogCodes);
     const countsMatch = entityCounts.every(
         (count) => count.migrated === count.expected
     );
 
     return {
-        success: unresolvedErrors === 0 && countsMatch,
-        unresolvedErrors,
+        success: failingLogs === 0 && countsMatch,
+        failingLogs,
         entityCounts,
         runId,
         elapsedMs: Date.now() - startedAt,
@@ -357,12 +358,13 @@ async function saveContainerLog(
     await writeFile(join(dir, filename), log);
 }
 
-function countUnresolvedErrors(
+export function countFailingLogs(
     logs: MigrationLog[],
     allowedLogCodes: string[]
 ): number {
     const allowed = new Set(allowedLogCodes);
 
-    return logs.filter((l) => l.level === 'error' && !allowed.has(l.code))
-        .length;
+    return logs.filter(
+        (l) => FAILING_LOG_LEVELS.has(l.level) && !allowed.has(l.code)
+    ).length;
 }

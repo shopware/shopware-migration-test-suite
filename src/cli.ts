@@ -99,7 +99,7 @@ async function main(): Promise<void> {
         log(`  ${statusColor}${ANSI.bold}${statusText}${ANSI.reset}`);
         log(`  ${'Duration:'.padEnd(19)}${formatDuration(result.elapsedMs)}`);
         log(`  ${'Run ID:'.padEnd(19)}${result.runId}`);
-        log(`  ${'Unresolved errors:'.padEnd(19)}${result.unresolvedErrors}`);
+        log(`  ${'Failing logs:'.padEnd(19)}${result.failingLogs}`);
 
         log(sectionHeader('Entity counts'));
 

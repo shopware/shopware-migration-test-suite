@@ -1,6 +1,6 @@
 # shopware-migration-test-suite
 
-End to end migration runs for SwagMigrationAssistant. The suite boots a disposable source shop and a Shopware 6 target in Docker, installs the plugin, runs a full migration through the Admin API and fails when the migration logs contain errors.
+End to end migration runs for SwagMigrationAssistant. The suite boots a disposable source shop and a Shopware 6 target in Docker, installs the plugin, runs a full migration through the Admin API and fails when the migration logs contain errors or warnings.
 
 ## Requirements
 
@@ -25,9 +25,9 @@ bun run proof \
 | `plugin`         | `<name>:<release tag>` or `<name>:latest`, downloaded from the GitHub release of `shopware/<name>`. Only `<name>` together with `plugin-path` |
 | `plugin-path`    | local plugin zip, installed instead of a release                                                                                              |
 | `output`         | artifact directory, default `./output`                                                                                                        |
-| `allow-log-code` | error log code that does not fail the run, repeatable                                                                                         |
+| `allow-log-code` | error or warning log code that does not fail the run, repeatable                                                                              |
 
-The exit code is `1` when the run is aborted, does not finish within 30 minutes, the migration logs contain errors that are not allowed, or the migrated entity counts differ from the expected ones.
+The exit code is `1` when the run is aborted, does not finish within 30 minutes, the migration logs contain errors or warnings that are not allowed, or the migrated entity counts differ from the expected ones.
 
 ## GitHub Action
 
@@ -70,6 +70,7 @@ jobs:
 | `plugin-version` | release tag when `plugin-zip` is empty, default `latest`       |
 | `plugin-name`    | default `SwagMigrationAssistant`                               |
 | `output`         | artifact directory, default `migration-output`                 |
+| `allow-log-code` | log codes that do not fail the run, one per line               |
 
 The action sets up Bun, runs the migration and uploads the output as artifact `migration-<source>-to-<target>`, also when the run fails.
 

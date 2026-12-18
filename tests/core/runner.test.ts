@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import {
     autoResolvePremapping,
     compareEntityCounts,
+    countFailingLogs,
     formatRawLog,
     groupLogs,
     type RunClient,
@@ -81,24 +82,24 @@ describe('autoResolvePremapping', () => {
     });
 });
 
-describe('groupLogs', () => {
-    function migrationLog(
-        code: string,
-        entityName: string | null,
-        level: string
-    ): MigrationLog {
-        return {
-            id: crypto.randomUUID(),
-            runId: 'run',
-            code,
-            entityName,
-            level,
-            fieldName: null,
-            sourceData: null,
-            exceptionMessage: null,
-        };
-    }
+function migrationLog(
+    code: string,
+    entityName: string | null,
+    level: string
+): MigrationLog {
+    return {
+        id: crypto.randomUUID(),
+        runId: 'run',
+        code,
+        entityName,
+        level,
+        fieldName: null,
+        sourceData: null,
+        exceptionMessage: null,
+    };
+}
 
+describe('groupLogs', () => {
     test('groups by code, entity and level, most frequent first', () => {
         const logs = [
             migrationLog('A', 'product', 'error'),
@@ -112,6 +113,29 @@ describe('groupLogs', () => {
             { code: 'A', count: 1, entity: 'product', level: 'error' },
             { code: 'A', count: 1, entity: 'product', level: 'warning' },
         ]);
+    });
+});
+
+describe('countFailingLogs', () => {
+    test('counts errors and warnings, not info', () => {
+        const logs = [
+            migrationLog('A', 'product', 'error'),
+            migrationLog('B', 'product_media', 'warning'),
+            migrationLog('C', 'seo_url', 'info'),
+        ];
+
+        expect(countFailingLogs(logs, [])).toBe(2);
+    });
+
+    test('skips allowed codes on every level', () => {
+        const logs = [
+            migrationLog('A', 'product', 'error'),
+            migrationLog('B', 'product_media', 'warning'),
+            migrationLog('B', 'product_media', 'warning'),
+        ];
+
+        expect(countFailingLogs(logs, ['B'])).toBe(1);
+        expect(countFailingLogs(logs, ['A', 'B'])).toBe(0);
     });
 });
 
