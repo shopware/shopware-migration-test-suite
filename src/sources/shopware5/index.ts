@@ -3,7 +3,11 @@ import type { SourceCredentials, SourceSystem } from 'src/sources/index.ts';
 import { guestCustomer } from 'src/sources/shopware5/scenarios/guest-customer.ts';
 import { order20001 } from 'src/sources/shopware5/scenarios/order-20001.ts';
 import { order20002 } from 'src/sources/shopware5/scenarios/order-20002.ts';
+import { productFull } from 'src/sources/shopware5/scenarios/product-full.ts';
+import { productGermanTexts } from 'src/sources/shopware5/scenarios/product-german-texts.ts';
+import { productInactiveVariant } from 'src/sources/shopware5/scenarios/product-inactive-variant.ts';
 import { productTranslations } from 'src/sources/shopware5/scenarios/product-translations.ts';
+import { productVariants } from 'src/sources/shopware5/scenarios/product-variants.ts';
 import { lookupVersion, majorOf } from 'src/sources/shopware5/version-map.ts';
 
 const CONNECTOR_REPOSITORY =
@@ -32,7 +36,16 @@ export const shopware5: SourceSystem = {
         newsletter_recipient: 1,
     },
 
-    scenarios: [order20001, order20002, guestCustomer, productTranslations],
+    scenarios: [
+        order20001,
+        order20002,
+        guestCustomer,
+        productFull,
+        productGermanTexts,
+        productVariants,
+        productInactiveVariant,
+        productTranslations,
+    ],
 
     validateVersion(version) {
         lookupVersion(version);

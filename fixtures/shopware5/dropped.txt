@@ -1,7 +1,7 @@
 5.4 skipped table s_core_acl_privilege_requirements: 170 rows
 5.4 dropped column s_articles_prices.regulation_price: 1 row
 5.4 dropped column s_article_configurator_template_prices.regulation_price: 1 row
-5.4 dropped column s_attribute_configuration.readonly: 3 rows
+5.4 dropped column s_attribute_configuration.readonly: 6 rows
 5.4 dropped column s_core_documents.key: 4 rows
 5.4 dropped column s_order.invoice_shipping_tax_rate: 3 rows
 5.4 dropped column s_order.changed: 3 rows
@@ -11,7 +11,7 @@
 5.5 skipped table s_core_acl_privilege_requirements: 170 rows
 5.5 dropped column s_articles_prices.regulation_price: 1 row
 5.5 dropped column s_article_configurator_template_prices.regulation_price: 1 row
-5.5 dropped column s_attribute_configuration.readonly: 3 rows
+5.5 dropped column s_attribute_configuration.readonly: 6 rows
 5.5 dropped column s_user.password_change_date: 3 rows
 5.6 dropped column s_articles_prices.regulation_price: 1 row
 5.6 dropped column s_article_configurator_template_prices.regulation_price: 1 row
