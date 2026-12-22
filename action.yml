@@ -1,5 +1,5 @@
 name: Shopware migration test
-description: Runs a full migration from a disposable source shop into a Shopware 6 target and fails on migration errors, warnings or entity count mismatches.
+description: Runs a full migration from a disposable source shop into a Shopware 6 target and fails on migration errors, warnings, entity count mismatches or scenario mismatches.
 
 inputs:
     source:

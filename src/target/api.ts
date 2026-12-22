@@ -53,6 +53,7 @@ const runResponseSchema = z.object({ data: migrationRunSchema });
 const logsResponseSchema = z.object({ data: z.array(migrationLogSchema) });
 const countResponseSchema = z.object({ total: z.number() });
 const searchOneResponseSchema = z.object({ data: z.array(z.unknown()) });
+const languageSchema = z.object({ id: z.string() });
 
 interface AssociationCriteria {
     [name: string]: { associations: AssociationCriteria };
@@ -304,6 +305,21 @@ export class TargetAdminApiClient {
         );
 
         return result.data[0] ?? null;
+    }
+
+    async findLanguageId(localeCode: string): Promise<string> {
+        const language = await this.searchOne(
+            'language',
+            'locale.code',
+            localeCode,
+            []
+        );
+
+        if (language === null) {
+            throw new Error(`Language ${localeCode} not found in the target`);
+        }
+
+        return languageSchema.parse(language).id;
     }
 
     async getLogs(runId: string): Promise<MigrationLog[]> {

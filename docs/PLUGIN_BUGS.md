@@ -17,17 +17,17 @@ Bugs in SwagMigrationAssistant found by the scenario checks. Each entry names th
 - Plugin: SwagMigrationAssistant 20.0.0, the latest release. The cited files are identical in trunk `0be7732b`, so the line numbers hold for both.
 - Core references point to the Shopware trunk checkout `df36229ec1a`.
 
-Run the migration and keep the target running for the API requests below:
+Run the migration with `--keep`, so the target stays up for the API requests below:
 
 ```bash
-bun run proof --source shopware5:5.7.14 --target 6.7-latest --plugin SwagMigrationAssistant:latest
+bun run proof --source shopware5:5.7.14 --target 6.7-latest --plugin SwagMigrationAssistant:20.0.0 --keep
 ```
 
-The run tears the target down at the end. To inspect it, run the steps of `createEnvironment` and `runMigration` from a script without the teardown, or migrate the fixture by hand in a local shop. Every request below needs an admin token from `POST /api/oauth/token` with `grant_type: password`, `client_id: administration`, user `admin`, password `shopware`.
+The run prints the target URL at the end and removes the containers once you press Enter. `6.7-latest` moves on, so a newer Shopware version may behave differently. Every request below needs an admin token from `POST /api/oauth/token` with `grant_type: password`, `client_id: administration`, user `admin`, password `shopware`.
 
 ## 1. Migrated orders have no tax breakdown
 
-**Scenario:** Order 20001, mismatch `price.calculatedTaxes.length: expected 1, got 0`.
+**Scenario:** Order 20001, mismatch `price.calculatedTaxes: expected [{"taxRate":19,"tax":4.21}], got []`.
 
 **Source data:** `s_order` id 4, order number 20001. `invoice_amount` 26.4, `invoice_amount_net` 22.19, `invoice_shipping` 3.9, `invoice_shipping_net` 3.28, `invoice_shipping_tax_rate` 19. Two lines in `s_order_details`, both with `tax_rate` 19: the variant SW10009.6 at 25 and the voucher FIXTURE10 at -2.5.
 
@@ -125,19 +125,21 @@ sw-inheritance: 1
 
 ## 4. Shopware 5.4: shipping tax rate is derived from the gross amount
 
-**Scenario:** Order 20001, on source 5.4.6 against both targets, mismatch `shippingCosts.calculatedTaxes[0]: expected {"taxRate":19,"tax":0.62}, got "no matching element"`. Sources 5.5.10 to 5.7.14 pass.
+**Scenario:** Order 20001, on source 5.4.6 against both targets, mismatch `shippingCosts.calculatedTaxes[0]: expected {"taxRate":19,"tax":0.62}, got [{"extensions":[],"tax":0.62,"taxRate":15.9,"price":3.9,"label":null,"apiAlias":…`. Sources 5.5.10 to 5.7.14 pass.
 
 **Source data:** Shopware 5.4 has no column `s_order.invoice_shipping_tax_rate`, see `fixtures/shopware5/dropped.txt`. Every fixture order has `invoice_shipping` 3.9 and `invoice_shipping_net` 3.28.
 
-**Expected:** A shipping tax rate of 19, or at least the rate derived from tax and net: 0.62 / 3.28 × 100 = 18.90.
+**Expected:** A shipping tax rate of 19, the rate of the line items.
 
 **Actual:** `shippingCosts.calculatedTaxes` is `[{ taxRate: 15.9, tax: 0.62, price: 3.9 }]` and `shippingCosts.taxRules` is `[{ taxRate: 15.9 }]`, that is 0.62 / 3.9 × 100.
 
 **Cause:** `src/Profile/Shopware/Converter/OrderConverter.php:209` computes the fallback as `round(($shippingTax / $shippingGross) * 100, 2)`. A tax rate relates the tax to the net amount, so the divisor has to be `$shippingNet`. Line 210 uses the fallback only when `invoice_shipping_tax_rate` is missing, which is the case on 5.4.
 
-**Impact:** Migrated 5.4 orders show a shipping tax of 15.9 percent. Even with the net amount the rounded values give 18.90, so the rate of the shipping method or the line items would be the better source.
+**Impact:** Migrated 5.4 orders show a shipping tax of 15.9 percent. Dividing by the net amount is not enough: the rounded values give 18.90, and the scenario still fails.
 
-**No version exception:** The column is missing on 5.4, but tax and net or the shipping method give the right rate, so the expected value stays 19 on every version.
+**Fix idea:** Take the rate from the order lines in `s_order_details.tax_rate`, which hold 19. The shipping method does not help, its `tax_calculation` is 0 in the fixture.
+
+**No version exception:** The column is missing on 5.4, but the order lines hold the rate, so the expected value stays 19 on every version.
 
 **Reproduce:** Migrate the 5.4.6 fixture and read `data[0].shippingCosts.calculatedTaxes[0].taxRate` of order 20001 with the order request from bug 1.
 

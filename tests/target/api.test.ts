@@ -92,6 +92,32 @@ describe('TargetAdminApiClient.getRun', () => {
     });
 });
 
+describe('TargetAdminApiClient.searchOne', () => {
+    test('reads the record in the given language with inheritance', async () => {
+        let headers = new Headers();
+
+        await withTarget(
+            (request) => {
+                headers = request.headers;
+
+                return Response.json({ data: [{ id: 'product' }] });
+            },
+            async (client) => {
+                await client.searchOne(
+                    'product',
+                    'productNumber',
+                    'SW10005',
+                    [],
+                    'language-id'
+                );
+            }
+        );
+
+        expect(headers.get('sw-language-id')).toBe('language-id');
+        expect(headers.get('sw-inheritance')).toBe('1');
+    });
+});
+
 describe('TargetAdminApiClient response validation', () => {
     test('names a missing run step', async () => {
         await withTarget(

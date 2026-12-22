@@ -34,6 +34,7 @@ export const order20001: Scenario = {
                 price: { calculatedTaxes: [{ taxRate: 19, tax: 3.99 }] },
             },
             {
+                // Intended: OrderConverter turns every negative line that is not a product into a credit, a native checkout writes a promotion.
                 type: 'credit',
                 label: 'Voucher 10 %',
                 quantity: 1,

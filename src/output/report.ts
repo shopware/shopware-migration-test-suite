@@ -1,7 +1,8 @@
 import { appendFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { countMatches } from 'src/checks/entity-counts.ts';
-import type { Mismatch, ScenarioResult } from 'src/checks/scenarios.ts';
+import type { Mismatch } from 'src/checks/match.ts';
+import type { ScenarioResult } from 'src/checks/scenarios.ts';
 import { formatDuration } from 'src/lib/utils.ts';
 import {
     ANSI,
