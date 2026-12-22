@@ -4,7 +4,33 @@ Known gaps and planned work, in order. Terms are defined in [GLOSSARY.md](GLOSSA
 
 ## Next
 
-1. **More fixture data.** Customer streams, a second currency, a second main shop, and data for entities that are only covered by the log check: sales channels, properties, manufacturers, SEO URLs, cross selling and product downloads.
+**More scenarios.** Few and rich: one per root record, enriched with as much data as stays readable. A split only when one record cannot hold both cases, or when a known bug would hide other values, because a mismatch inside a list prints the whole list. "Suspected" marks a plugin bug or gap found by reading the code, not confirmed by a run yet.
+
+Products:
+
+1. **The full product `SW10012`.** Base price, cross selling and a review exist. Needs graduated and customer group prices, list price, purchase price, 7 percent tax, EAN, dimensions, delivery time, SEO texts, translation, properties, free text fields, a cover with a real file, a customer and an answer on the review. Suspected: max purchase 0 makes a product unbuyable, reviews lose their customer.
+2. **The full variant product `SW10009.8M`.** Parent, 12 variants, options, properties, own covers, the property and the variant group `Size` as one group. Needs a variant with a list price and a sold out variant.
+3. **Variant of a deactivated product `SW10007.1`.** Needs article 7 set to inactive. Suspected: the variant stays active.
+
+Customers and orders:
+
+4. **The full customer.** New business customer of the English shop: customer group H, VAT id, birthday, title, two addresses, a German state, wishlist, last login. Suspected: the last login is dropped.
+5. **The full order.** New net order of that customer: completed, paid, shipped, tracking code, comments, 19 and 7 percent tax, a download product with its file. Suspected: the position price is calculated from gross, the internal comment is dropped.
+6. **Order of a deleted customer.** New. Suspected: the name and email core requires are missing.
+7. **The invoice of order 20001,** added to the existing scenario: number, type, date and file. Suspected: the date is dropped.
+
+Vouchers and shipping:
+
+8. **The full voucher.** New: fixed amount, used and unused individual codes, dates, minimum value, product limit, customer group, one shop, free shipping. Suspected: a used code without a known customer is valid again.
+9. **Voucher `FIXTURE10`.** 10 percent without product, group or shop limits. Has to be migrated after the full voucher. Suspected: product limits leak into the next voucher.
+10. **Shipping method "Standard shipping".** Price, availability rule, translated name. Suspected: net equals gross, the translation is skipped.
+
+Shop:
+
+11. **The full category.** New: parent, image, text, SEO texts, external link, inactive, hidden, translation. Suspected: "open in new tab" is dropped.
+12. **SEO URL `lebensmittel/`.** A redirect in German. Suspected: every URL is written in the system language.
+13. **Number range for orders.** Continues after the last source order number.
+14. **The second main shop.** New: own category tree, a new language, a second currency, a net customer group.
 
 ## Later
 
@@ -26,3 +52,5 @@ Known gaps and planned work, in order. Terms are defined in [GLOSSARY.md](GLOSSA
 - **Volume and duration.** The fixture is small. Testing them needs a large generated fixture.
 - **Premapping choices.** Every premapping takes the first available choice, so other mapping choices are not tested.
 - **Magento.** No Magento source system.
+- **Data the plugin does not migrate.** Shopping worlds, shop pages, product streams, mail templates, themes, payment methods, sales channel domains, product exports, sortings, users and snippets get no scenario.
+- **Regulation prices.** The plugin never writes them, and Shopware 5.4 to 5.6 have no column for them.

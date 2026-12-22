@@ -28,6 +28,7 @@ import type {
 
 const POLL_INTERVAL_MS = 1_000;
 const RUN_TIMEOUT_MS = 30 * 60_000;
+const CONNECTION_NAME = 'mts';
 
 const STEP = {
     ERROR_RESOLUTION: 'error-resolution',
@@ -96,7 +97,7 @@ export async function runMigration(
         const countsBefore = await countEntities(client, entities);
 
         const connectionId = await client.createConnection({
-            connectionName: `mts-${Date.now()}`,
+            connectionName: CONNECTION_NAME,
             profileName: connection.sourceProfileName,
             gatewayName: connection.sourceGatewayName,
             credentials: {
