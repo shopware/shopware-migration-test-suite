@@ -1,14 +1,16 @@
 # Plugin bugs
 
-Bugs in SwagMigrationAssistant found by the scenario checks. Each entry names the source data, what a native Shopware 6 shop would hold, what the migration writes, the plugin code behind it and how to reproduce it.
+Bugs in SwagMigrationAssistant found by the scenario checks and by probes on the same migrated data. Each entry names the source data, what a native Shopware 6 shop would hold, what the migration writes, the plugin code behind it and how to reproduce it.
 
-| #   | Bug                                                | Sources | Plugin code                    | Caught by        |
-| --- | -------------------------------------------------- | ------- | ------------------------------ | ---------------- |
-| 1   | Orders have no tax breakdown                       | all     | `OrderConverter.php:231-238`   | Order 20001      |
-| 2   | Order customer has no company                      | all     | `OrderConverter.php:151-170`   | Order 20002      |
-| 3   | Variants hide the product translations             | all     | `ProductConverter.php:1473`    | Variant SW10005  |
-| 4   | Shipping tax rate derived from gross               | 5.4     | `OrderConverter.php:209`       | Order 20001      |
-| 5   | Salutations `ms` and `not_defined` not preselected | all     | `SalutationReader.php:150-164` | none, premapping |
+| #   | Bug                                                | Sources | Plugin code                         | Caught by        | Status |
+| --- | -------------------------------------------------- | ------- | ----------------------------------- | ---------------- | ------ |
+| 1   | Orders have no tax breakdown                       | all     | `OrderConverter.php:231-238`        | Order 20001      | open   |
+| 2   | Order customer has no company                      | all     | `OrderConverter.php:151-170`        | Order 20002      | open   |
+| 3   | Variants hide the product translations             | all     | `ProductConverter.php:1473`         | Variant SW10005  | open   |
+| 4   | Shipping tax rate derived from gross               | 5.4     | `OrderConverter.php:209`            | Order 20001      | fixed  |
+| 5   | Salutations `ms` and `not_defined` not preselected | all     | `SalutationReader.php:150-164`      | none, premapping | open   |
+| 6   | Variant line items have no options                 | all     | `OrderConverter.php:889`            | none, probe      | open   |
+| 7   | Sales channels ship to one country only            | all     | `SalesChannelConverter.php:151-157` | none, probe      | open   |
 
 ## Setup used
 
@@ -20,10 +22,14 @@ Bugs in SwagMigrationAssistant found by the scenario checks. Each entry names th
 Run the migration with `--keep`, so the target stays up for the API requests below:
 
 ```bash
-bun run proof --source shopware5:5.7.14 --target 6.7-latest --plugin SwagMigrationAssistant:20.0.0 --keep
+bun run proof --source shopware5:5.7.14 --target 6.7-latest --plugin SwagMigrationAssistant:20.0.0 --scenarios --keep
 ```
 
 The run prints the target URL at the end and removes the containers once you press Enter. `6.7-latest` moves on, so a newer Shopware version may behave differently. Every request below needs an admin token from `POST /api/oauth/token` with `grant_type: password`, `client_id: administration`, user `admin`, password `shopware`.
+
+## Recalculation
+
+Bugs 1, 4 and 6 disappear once Shopware recalculates an order, bug 2 stays. Checked on orders 20001 to 20003 from 5.7.14 and 5.4.6 with `POST /api/_action/order/<id>/recalculate` in a separate version. The totals did not change. According to the administration code a plain save does not recalculate, only changes such as line items, shipping costs or promotions do. An untouched order keeps the wrong data.
 
 ## 1. Migrated orders have no tax breakdown
 
@@ -33,7 +39,7 @@ The run prints the target URL at the end and removes the containers once you pre
 
 **Expected:** `order.price.calculatedTaxes` holds one entry for 19 percent with a tax of 4.21, the sum of the line taxes 3.99 and -0.40 and the shipping tax 0.62. A native checkout always writes the tax per rate there.
 
-**Actual:** `order.price.calculatedTaxes` is `[]`. The line items and the shipping costs have their taxes, only the order total has none.
+**Actual:** `order.price.calculatedTaxes` is `[]`. The line items and the shipping costs have their taxes, only the order total has none. The payment has none either: `transactions[0].amount.calculatedTaxes` is `[]`, because line 428 copies the taxes of the order price.
 
 **Cause:** `src/Profile/Shopware/Converter/OrderConverter.php:231-238` builds the order `CartPrice` with `new CalculatedTaxCollection([])`. The line items get taxes from `TaxCalculator` in `getLineItems` (line 844 onwards) and the shipping costs from line 212, but nobody sums them for the order. The empty collection exists since the file was created and no test pins it as intended.
 
@@ -45,13 +51,13 @@ The run prints the target URL at the end and removes the containers once you pre
 POST /api/search/order
 {
   "filter": [{ "type": "equals", "field": "orderNumber", "value": "20001" }],
-  "associations": { "lineItems": {} }
+  "associations": { "lineItems": {}, "transactions": {} }
 }
 ```
 
 `data[0].price.calculatedTaxes` is `[]`, while `data[0].lineItems[*].price.calculatedTaxes` and `data[0].shippingCosts.calculatedTaxes` are filled.
 
-**Fix idea:** Merge the calculated taxes of all line items and the shipping costs into the order price, for example with `CalculatedTaxCollection::merge`.
+**Fix idea:** Merge the calculated taxes of all line items and the shipping costs into the order price, for example with `CalculatedTaxCollection::merge`. The payment then gets them too.
 
 ## 2. Orders of company customers have no company on the order customer
 
@@ -125,6 +131,8 @@ sw-inheritance: 1
 
 ## 4. Shopware 5.4: shipping tax rate is derived from the gross amount
 
+**Status:** Fixed in the plugin branch `fix/test-suite-findings`, not committed or released yet. Plugin unit tests cover it, the scenario on 5.4.6 has not been rerun against the fix.
+
 **Scenario:** Order 20001, on source 5.4.6 against both targets, mismatch `shippingCosts.calculatedTaxes[0]: expected {"taxRate":19,"tax":0.62}, got [{"extensions":[],"tax":0.62,"taxRate":15.9,"price":3.9,"label":null,"apiAlias":…`. Sources 5.5.10 to 5.7.14 pass.
 
 **Source data:** Shopware 5.4 has no column `s_order.invoice_shipping_tax_rate`, see `fixtures/shopware5/dropped.txt`. Every fixture order has `invoice_shipping` 3.9 and `invoice_shipping_net` 3.28.
@@ -156,3 +164,49 @@ sw-inheritance: 1
 **Cause:** `src/Profile/Shopware/Premapping/SalutationReader.php:150` builds the preselection from the Shopware 6 salutation keys, and line 164 only preselects a source key with an identical target key.
 
 **Reproduce:** Create a connection to the source, open the premapping in the administration, and see that the salutations `ms` and `not_defined` have no preselection.
+
+## 6. Variant line items have no options
+
+**Status:** Found by the recalculation probe. No scenario covers it yet.
+
+**Source data:** `s_order_details` id 6 of order 20001 is the variant SW10009.6 with the name "Product with selection-configurator Blue L". Order 20003 has the variant SW10004.1 with the name "Product with default-configurator Half".
+
+**Expected:** `payload.options` holds the options of the variant. After a recalculation Shopware writes `Color: Blue` and `Size: L` for order 20001, and `Ausstattung: Half` for order 20003.
+
+**Actual:** `payload.options` is `[]` on every line item. The options are only part of the label.
+
+**Cause:** `src/Profile/Shopware/Converter/OrderConverter.php:889` always writes an empty list, for variants too.
+
+**Impact:** The administration order page, the storefront and the core document template `documents/includes/position.html.twig:47` print the options from `payload.options`, so they show none. The label still names them. A recalculation fills the options and shortens the label to the product name.
+
+**Reproduce:** Send the order request from bug 1. `data[0].lineItems[*].payload.options` is `[]` for SW10009.6.
+
+**Fix idea:** Fill `payload.options` with group and option from the migrated variant.
+
+## 7. Sales channels ship to one country only
+
+**Status:** A gap, possibly a deliberate placeholder: the plugin also assigns only the first active payment and shipping method. The merchant can add countries by hand.
+
+**Source data:** The shipping method "Standard shipping" is assigned to 33 countries in `s_premium_dispatch_countries`, among them Great Britain (id 11). The orders 20001 to 20003 ship to Great Britain.
+
+**Expected:** The migrated sales channel accepts the countries the source shop ships to, at least those of its migrated orders.
+
+**Actual:** The sales channel "German" has the country DE only. Great Britain is active and available for shipping in the target, but not assigned.
+
+**Cause:** `src/Profile/Shopware/Converter/SalesChannelConverter.php:151-157` assigns the first active country as default and as only country.
+
+**Impact:** Recalculating a migrated order returns the error "Shippings to shipping address Great Britain are not possible." The recalculated values are still written. Not checked: whether customers from other countries can order in the migrated sales channel.
+
+**Reproduce:**
+
+```http
+POST /api/search/order
+{
+  "filter": [{ "type": "equals", "field": "orderNumber", "value": "20001" }],
+  "associations": { "salesChannel": { "associations": { "countries": {} } } }
+}
+```
+
+`data[0].salesChannel.countries` holds only DE.
+
+**Fix idea:** Assign the countries of the migrated shipping methods to the sales channel.

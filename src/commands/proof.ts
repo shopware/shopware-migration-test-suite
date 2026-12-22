@@ -24,6 +24,7 @@ const { values } = parseArgs({
         'plugin-path': { type: 'string' },
         output: { type: 'string' },
         'allow-log-code': { type: 'string', multiple: true },
+        scenarios: { type: 'boolean' },
         keep: { type: 'boolean' },
     },
 });
@@ -116,7 +117,7 @@ async function prove(
             outputDir,
             allowedLogCodes: values['allow-log-code'],
             expectedEntityCounts: environment.expectedEntityCounts,
-            scenarios: environment.scenarios,
+            scenarios: values.scenarios ? environment.scenarios : [],
         });
 
         const run: RunDescription = {

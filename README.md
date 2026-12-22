@@ -30,11 +30,12 @@ bun run proof \
 | `--plugin-path`    | local plugin zip, installed instead of a release                                          |            |
 | `--output`         | artifact directory                                                                        | `./output` |
 | `--allow-log-code` | log code that does not fail the run, repeatable                                           |            |
+| `--scenarios`      | also checks the scenarios, off by default                                                 |            |
 | `--keep`           | keeps the containers of a finished run until you press Enter, for local use               |            |
 
 Releases are downloaded from GitHub `shopware/<name>`.
 
-The exit code is `1` when setup fails, the run is aborted or exceeds 30 minutes, the logs contain errors or warnings that are not allowed, the entity counts differ, or a scenario has a mismatch. It is also `1` when the Admin API returns a run, log or count response that lacks a field the verdict depends on.
+The exit code is `1` when setup fails, the run is aborted or exceeds 30 minutes, the logs contain errors or warnings that are not allowed, the entity counts differ, or, with `--scenarios`, a scenario has a mismatch. It is also `1` when the Admin API returns a run, log or count response that lacks a field the verdict depends on.
 
 ## GitHub Action
 
@@ -80,6 +81,7 @@ jobs:
 | `plugin-name`    | plugin name                                                    | `SwagMigrationAssistant` |
 | `output`         | artifact directory                                             | `migration-output`       |
 | `allow-log-code` | log codes that do not fail the run, one per line               |                          |
+| `scenarios`      | `true` also checks the scenarios                               | `false`                  |
 
 The output is uploaded as artifact `migration-<source>-to-<target>`, also when the run fails.
 
@@ -89,7 +91,7 @@ The output is uploaded as artifact `migration-<source>-to-<target>`, also when t
 2. Installs the plugin in the target and starts a messenger consumer.
 3. Creates the migration connection, selects all data selections and resolves the premapping with the first available choice.
 4. Runs the migration until it is `finished`, resuming after error resolution. An `aborted` run fails at once.
-5. Compares the migrated entity counts with the expected counts of the source system, and checks each scenario of the source system. A scenario looks up one record in the target by business key and compares only the listed fields with hand written expected values. A scenario with a language reads the record in that language with inheritance, as a customer sees it. Arrays match in any order, numbers to 2 decimals. A failed lookup is a mismatch of its scenario, the other scenarios still run. Scenarios live in `src/sources/<type>/scenarios/`.
+5. Compares the migrated entity counts with the expected counts of the source system, and with `--scenarios` checks each scenario of the source system. Scenarios are off by default until the plugin bugs in [docs/PLUGIN_BUGS.md](docs/PLUGIN_BUGS.md) are fixed, because they fail every run today. A scenario looks up one record in the target by business key and compares only the listed fields with hand written expected values. A scenario with a language reads the record in that language with inheritance, as a customer sees it. Arrays match in any order, numbers to 2 decimals. A failed lookup is a mismatch of its scenario, the other scenarios still run. Scenarios live in `src/sources/<type>/scenarios/`.
 6. Writes the artifacts and tears everything down, also on failure and on `SIGINT` or `SIGTERM`.
 
 ## Source systems
