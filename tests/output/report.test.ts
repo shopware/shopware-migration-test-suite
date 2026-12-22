@@ -8,6 +8,7 @@ function result(overrides: Partial<MigrationResult> = {}): MigrationResult {
         failingLogs: 0,
         failingLogGroups: [],
         entityCounts: [{ entity: 'product', expected: 42, migrated: 42 }],
+        scenarioResults: [],
         runId: 'run',
         elapsedMs: 35_000,
         artifacts: {
@@ -52,12 +53,27 @@ describe('jobSummary', () => {
                 entityCounts: [
                     { entity: 'product', expected: 42, migrated: 41 },
                 ],
+                scenarioResults: [
+                    {
+                        name: 'Order 20001',
+                        mismatches: [
+                            {
+                                path: 'amountTotal',
+                                expected: 26.4,
+                                actual: 26.39,
+                            },
+                        ],
+                    },
+                ],
             }),
             run
         );
 
         expect(summary).toContain(
-            '### FAILURE shopware5 5.7.14 -> 6.7-latest: 1 failing log, 1 count mismatch'
+            '### FAILURE shopware5 5.7.14 -> 6.7-latest: 1 failing log, 1 count mismatch, 1 scenario mismatch'
+        );
+        expect(summary).toContain(
+            '| ✗ | Order 20001 | `amountTotal: expected 26.4, got 26.39` |'
         );
         expect(summary).toContain('| ✗ | product | 41 | 42 |');
         expect(summary).toContain('| warning | CODE | product_media | 1 |');

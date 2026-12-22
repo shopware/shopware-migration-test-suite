@@ -1,5 +1,5 @@
 name: Shopware migration test
-description: Runs a full migration from a disposable source shop into a Shopware 6 target and fails on migration errors, warnings or entity count mismatches.
+description: Runs a full migration from a disposable source shop into a Shopware 6 target and fails on migration errors, warnings, entity count mismatches or, when enabled, scenario mismatches.
 
 inputs:
     source:
@@ -28,6 +28,10 @@ inputs:
         description: Migration log codes that do not fail the run, one per line
         required: false
         default: ''
+    scenarios:
+        description: Set to true to also check the scenarios and fail on their mismatches
+        required: false
+        default: 'false'
 
 runs:
     using: composite
@@ -53,6 +57,7 @@ runs:
               INPUT_PLUGIN_NAME: ${{ inputs.plugin-name }}
               INPUT_OUTPUT: ${{ inputs.output }}
               INPUT_ALLOW_LOG_CODE: ${{ inputs.allow-log-code }}
+              INPUT_SCENARIOS: ${{ inputs.scenarios }}
           run: |
               set -euo pipefail
 
@@ -63,6 +68,10 @@ runs:
                   ARGS+=(--plugin "$INPUT_PLUGIN_NAME" --plugin-path "$(realpath "$INPUT_PLUGIN_ZIP")")
               else
                   ARGS+=(--plugin "$INPUT_PLUGIN_NAME:$INPUT_PLUGIN_VERSION")
+              fi
+
+              if [ "$INPUT_SCENARIOS" = 'true' ]; then
+                  ARGS+=(--scenarios)
               fi
 
               while read -r code; do

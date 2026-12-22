@@ -24,10 +24,13 @@ const { values } = parseArgs({
         'plugin-path': { type: 'string' },
         output: { type: 'string' },
         'allow-log-code': { type: 'string', multiple: true },
+        scenarios: { type: 'boolean' },
+        keep: { type: 'boolean' },
     },
 });
 
 const LOCAL_PLUGIN_VERSION = 'local';
+const BUFFERED_INPUT_MS = 200;
 
 let activeTeardown: (() => Promise<void>) | undefined;
 
@@ -114,12 +117,14 @@ async function prove(
             outputDir,
             allowedLogCodes: values['allow-log-code'],
             expectedEntityCounts: environment.expectedEntityCounts,
+            scenarios: values.scenarios ? environment.scenarios : [],
         });
 
         const run: RunDescription = {
             ...label,
             totalMs: elapsedSinceStart(),
         };
+
         const summary = jobSummary(result, run);
 
         printResult(result, run, outputDir);
@@ -128,9 +133,28 @@ async function prove(
         if (!result.success) {
             process.exitCode = 1;
         }
+
+        if (values.keep) {
+            log(
+                `\nTarget running at ${environment.connection.targetUrl}, press Enter to remove it`
+            );
+
+            await waitForEnter();
+        }
     } finally {
         await environment.teardown();
         activeTeardown = undefined;
+    }
+}
+
+async function waitForEnter(): Promise<void> {
+    const promptedAt = Date.now();
+
+    for await (const _line of console) {
+        // Lines typed during the run are still buffered and arrive at once.
+        if (Date.now() - promptedAt > BUFFERED_INPUT_MS) {
+            return;
+        }
     }
 }
 

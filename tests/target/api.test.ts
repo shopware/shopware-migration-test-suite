@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { TargetAdminApiClient } from 'src/target/api.ts';
+import { nestAssociations, TargetAdminApiClient } from 'src/target/api.ts';
 import { migrationLog } from '../helpers.ts';
 
 const TOTAL_LOGS = 1_203;
@@ -92,6 +92,32 @@ describe('TargetAdminApiClient.getRun', () => {
     });
 });
 
+describe('TargetAdminApiClient.searchOne', () => {
+    test('reads the record in the given language with inheritance', async () => {
+        let headers = new Headers();
+
+        await withTarget(
+            (request) => {
+                headers = request.headers;
+
+                return Response.json({ data: [{ id: 'product' }] });
+            },
+            async (client) => {
+                await client.searchOne(
+                    'product',
+                    'productNumber',
+                    'SW10005',
+                    [],
+                    'language-id'
+                );
+            }
+        );
+
+        expect(headers.get('sw-language-id')).toBe('language-id');
+        expect(headers.get('sw-inheritance')).toBe('1');
+    });
+});
+
 describe('TargetAdminApiClient response validation', () => {
     test('names a missing run step', async () => {
         await withTarget(
@@ -131,5 +157,27 @@ describe('TargetAdminApiClient response validation', () => {
                 );
             }
         );
+    });
+});
+
+describe('nestAssociations', () => {
+    test('nests dot paths and merges shared parents', () => {
+        expect(
+            nestAssociations([
+                'lineItems',
+                'deliveries.shippingMethod',
+                'deliveries.shippingOrderAddress.country',
+            ])
+        ).toEqual({
+            lineItems: { associations: {} },
+            deliveries: {
+                associations: {
+                    shippingMethod: { associations: {} },
+                    shippingOrderAddress: {
+                        associations: { country: { associations: {} } },
+                    },
+                },
+            },
+        });
     });
 });

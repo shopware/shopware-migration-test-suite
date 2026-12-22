@@ -4,14 +4,7 @@ Known gaps and planned work, in order. Terms are defined in [GLOSSARY.md](GLOSSA
 
 ## Next
 
-1. **Correctness checks.** Today a run compares entity counts only, so a wrong price or a missing translation passes. Each scenario of the fixture gets hand written expected values, looked up in the target by business key. Only the listed fields are compared, so new fields in a target version do not break them. The same expected values apply to every source and target version, with an exception only where a version drops the data, as listed in `fixtures/shopware5/dropped.txt`. Entity counts stay as the breadth check. First scenarios: the variant order with a percentage voucher, the company customer with a separate shipping address paid by invoice, the guest checkout and the English translations.
-    - A scenario is one root record found by business key, with associations for related data. Scenarios are TypeScript files in `src/sources/<type>/scenarios/` and the source system lists them next to its entity counts.
-    - Matching is partial: only listed keys are compared, arrays need the same length in any order, numbers match exactly. A failure reports every mismatch with its path.
-    - Expected values never contain generated ids. They reach stable fields through associations, for example `paymentMethod.technicalName` or `country.iso`.
-    - Scenarios become a check in `src/checks/` next to logs and entity counts, and all checks get one shared result shape. `runner.ts` only drives the migration.
-    - The output gains `migration/scenario-results.json` and one console line per scenario.
-    - Per version exceptions are designed only for data in `fixtures/shopware5/dropped.txt` that a scenario covers.
-2. **More fixture data.** Customer streams, a second currency, a second main shop, and data for entities that are only covered by the log check: sales channels, properties, manufacturers, SEO URLs, cross selling and product downloads.
+1. **More fixture data.** Customer streams, a second currency, a second main shop, and data for entities that are only covered by the log check: sales channels, properties, manufacturers, SEO URLs, cross selling and product downloads.
 
 ## Later
 
@@ -24,6 +17,7 @@ Known gaps and planned work, in order. Terms are defined in [GLOSSARY.md](GLOSSA
 - **The connector stays unpinned.** Customers install the latest `SwagMigrationConnector`, so a red run after a connector release is a real incompatibility. The nightly reports it within a day.
 - **One edited fixture for all Shopware 5 versions.** `5.7.sql` is edited, the dumps of older major versions are generated from it.
 - **The plugin uses the action at `@main`.** One consumer, same team. Revisit when a second repo uses the action.
+- **Scenarios check correctness with hand written expected values.** One root record per scenario, found by business key, compared partially: listed keys only, arrays in any order, numbers to 2 decimals. Expected values never hold generated ids. The same values apply to every source and target version. A difference is either a plugin bug, and the expected value stays, or intended behavior, and the value changes with a note why. Plugin bugs found so far are in [PLUGIN_BUGS.md](PLUGIN_BUGS.md). They are off by default and enabled with `--scenarios` until those bugs are fixed. Per version exceptions only for data in `fixtures/shopware5/dropped.txt` that a scenario covers and that the plugin cannot know. None exist yet.
 - **Expected values live with the fixture.** A plugin change that alters the migration output on purpose is followed by an update here.
 
 ## Not planned

@@ -1,6 +1,8 @@
 import { appendFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { countMatches } from 'src/checks/entity-counts.ts';
+import type { Mismatch } from 'src/checks/match.ts';
+import type { ScenarioResult } from 'src/checks/scenarios.ts';
 import { formatDuration } from 'src/lib/utils.ts';
 import {
     ANSI,
@@ -12,6 +14,8 @@ import {
 import type { EntityCount, GroupedLog, MigrationResult } from 'src/types.ts';
 
 const FAILING_LOG_LIMIT = 10;
+const MISMATCH_LIMIT = 10;
+const VALUE_LIMIT = 80;
 
 export interface RunDescription {
     title: string;
@@ -28,6 +32,13 @@ export function printResult(
 
     log(sectionHeader('Entity counts'));
     printLines(countLines);
+
+    if (result.scenarioResults.length > 0) {
+        const scenarios = scenarioLines(result.scenarioResults);
+
+        log(sectionHeader('Scenarios'));
+        printLines(scenarios);
+    }
 
     if (result.failingLogGroups.length > 0) {
         const failingLines = failingLogLines(result.failingLogGroups);
@@ -95,6 +106,39 @@ export function failingLogLines(groups: GroupedLog[]): string[] {
     return [...lines, `  … ${hidden} more in failing-logs.json`];
 }
 
+export function scenarioLines(results: ScenarioResult[]): string[] {
+    return results.flatMap((result) => [
+        `  ${marker(result.mismatches.length === 0)} ${result.name}`,
+        ...mismatchLines(result.mismatches),
+    ]);
+}
+
+function mismatchLines(mismatches: Mismatch[]): string[] {
+    const shown = mismatches.slice(0, MISMATCH_LIMIT);
+    const hidden = mismatches.length - shown.length;
+    const lines = shown.map((mismatch) => `      ${formatMismatch(mismatch)}`);
+
+    if (hidden === 0) {
+        return lines;
+    }
+
+    return [...lines, `      … ${hidden} more in scenario-results.json`];
+}
+
+function formatMismatch(mismatch: Mismatch): string {
+    return `${mismatch.path}: expected ${formatValue(mismatch.expected)}, got ${formatValue(mismatch.actual)}`;
+}
+
+function formatValue(value: unknown): string {
+    const text = JSON.stringify(value) ?? String(value);
+
+    if (text.length <= VALUE_LIMIT) {
+        return text;
+    }
+
+    return `${text.slice(0, VALUE_LIMIT)}…`;
+}
+
 export function jobSummary(
     result: MigrationResult,
     run: RunDescription
@@ -110,6 +154,7 @@ export function jobSummary(
         '| | Entity | Migrated | Expected |',
         '|---|---|--:|--:|',
         ...result.entityCounts.map(entityCountRow),
+        ...scenarioTable(result.scenarioResults),
         ...failingLogTable(result.failingLogGroups),
         '',
     ].join('\n');
@@ -146,6 +191,20 @@ function failureReasons(result: MigrationResult): string {
         );
     }
 
+    const scenarioMismatches = result.scenarioResults.flatMap(
+        (scenario) => scenario.mismatches
+    ).length;
+
+    if (scenarioMismatches > 0) {
+        reasons.push(
+            quantity(
+                scenarioMismatches,
+                'scenario mismatch',
+                'scenario mismatches'
+            )
+        );
+    }
+
     return reasons.join(', ');
 }
 
@@ -171,6 +230,28 @@ function entityCountRow(count: EntityCount): string {
     const mark = countMatches(count) ? '✓' : '✗';
 
     return `| ${mark} | ${count.entity} | ${count.migrated} | ${count.expected} |`;
+}
+
+function scenarioTable(results: ScenarioResult[]): string[] {
+    if (results.length === 0) {
+        return [];
+    }
+
+    return [
+        '',
+        '| | Scenario | Mismatches |',
+        '|---|---|---|',
+        ...results.map(scenarioRow),
+    ];
+}
+
+function scenarioRow(result: ScenarioResult): string {
+    const mark = result.mismatches.length === 0 ? '✓' : '✗';
+    const mismatches = result.mismatches
+        .map((mismatch) => `\`${formatMismatch(mismatch)}\``)
+        .join('<br>');
+
+    return `| ${mark} | ${result.name} | ${mismatches || '-'} |`;
 }
 
 function failingLogTable(groups: GroupedLog[]): string[] {

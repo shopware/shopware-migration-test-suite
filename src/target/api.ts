@@ -52,6 +52,12 @@ const migrationLogSchema = z.object({
 const runResponseSchema = z.object({ data: migrationRunSchema });
 const logsResponseSchema = z.object({ data: z.array(migrationLogSchema) });
 const countResponseSchema = z.object({ total: z.number() });
+const searchOneResponseSchema = z.object({ data: z.array(z.unknown()) });
+const languageSchema = z.object({ id: z.string() });
+
+interface AssociationCriteria {
+    [name: string]: { associations: AssociationCriteria };
+}
 
 export type MigrationRun = z.infer<typeof migrationRunSchema>;
 export type MigrationLog = z.infer<typeof migrationLogSchema>;
@@ -107,14 +113,15 @@ export class TargetAdminApiClient {
         method: 'GET' | 'POST' | 'PATCH',
         path: string,
         body?: unknown,
-        schema?: z.ZodType<T>
+        schema?: z.ZodType<T>,
+        headers: Record<string, string> = {}
     ): Promise<T> {
-        let response = await this.send(method, path, body);
+        let response = await this.send(method, path, body, headers);
 
         if (response.status === 401) {
             await this.login();
 
-            response = await this.send(method, path, body);
+            response = await this.send(method, path, body, headers);
         }
 
         if (!response.ok) {
@@ -143,11 +150,12 @@ export class TargetAdminApiClient {
     private send(
         method: 'GET' | 'POST' | 'PATCH',
         path: string,
-        body?: unknown
+        body?: unknown,
+        headers: Record<string, string> = {}
     ): Promise<Response> {
         return fetchWithTimeout(`${this.baseUrl}${path}`, 30_000, {
             method,
-            headers: this.authHeaders,
+            headers: { ...this.authHeaders, ...headers },
             body: body !== undefined ? JSON.stringify(body) : undefined,
         });
     }
@@ -274,6 +282,46 @@ export class TargetAdminApiClient {
         return result.total;
     }
 
+    async searchOne(
+        entity: string,
+        field: string,
+        value: string,
+        associations: string[],
+        languageId?: string
+    ): Promise<unknown> {
+        const languageHeaders: Record<string, string> = languageId
+            ? { 'sw-language-id': languageId, 'sw-inheritance': '1' }
+            : {};
+        const result = await this.request(
+            'POST',
+            `/api/search/${entity.replaceAll('_', '-')}`,
+            {
+                limit: 1,
+                filter: [{ type: 'equals', field, value }],
+                associations: nestAssociations(associations),
+            },
+            searchOneResponseSchema,
+            languageHeaders
+        );
+
+        return result.data[0] ?? null;
+    }
+
+    async findLanguageId(localeCode: string): Promise<string> {
+        const language = await this.searchOne(
+            'language',
+            'locale.code',
+            localeCode,
+            []
+        );
+
+        if (language === null) {
+            throw new Error(`Language ${localeCode} not found in the target`);
+        }
+
+        return languageSchema.parse(language).id;
+    }
+
     async getLogs(runId: string): Promise<MigrationLog[]> {
         const logs: MigrationLog[] = [];
 
@@ -309,4 +357,19 @@ export class TargetAdminApiClient {
             }
         }
     }
+}
+
+export function nestAssociations(paths: string[]): AssociationCriteria {
+    const root: AssociationCriteria = {};
+
+    for (const path of paths) {
+        let level = root;
+
+        for (const name of path.split('.')) {
+            level[name] ??= { associations: {} };
+            level = level[name].associations;
+        }
+    }
+
+    return root;
 }

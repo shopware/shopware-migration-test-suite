@@ -5,6 +5,11 @@ import {
     countEntities,
 } from 'src/checks/entity-counts.ts';
 import { groupLogs } from 'src/checks/logs.ts';
+import {
+    checkScenarios,
+    type Scenario,
+    type ScenarioResult,
+} from 'src/checks/scenarios.ts';
 import { judge } from 'src/checks/verdict.ts';
 import { formatDuration, retry, sleep } from 'src/lib/utils.ts';
 import { saveArtifacts } from 'src/migration/artifacts.ts';
@@ -41,6 +46,7 @@ export interface RunOptions {
     outputDir: string;
     allowedLogCodes?: string[];
     expectedEntityCounts?: Record<string, number>;
+    scenarios?: Scenario[];
 }
 
 export interface StateSnapshot {
@@ -58,6 +64,7 @@ export async function runMigration(
         outputDir,
         allowedLogCodes = [],
         expectedEntityCounts = {},
+        scenarios = [],
     } = options;
     const startedAt = Date.now();
 
@@ -78,6 +85,7 @@ export async function runMigration(
     let runId = '';
     let logs: MigrationLog[] = [];
     let entityCounts: EntityCount[] = [];
+    let scenarioResults: ScenarioResult[] = [];
 
     try {
         log(sectionHeader('Migration'));
@@ -133,6 +141,8 @@ export async function runMigration(
             countsBefore,
             countsAfter
         );
+
+        scenarioResults = await checkScenarios(client, scenarios);
     } catch (error) {
         if (runId) {
             logs = await client.getLogs(runId).catch(() => logs);
@@ -146,17 +156,19 @@ export async function runMigration(
             stateHistory,
             logs,
             entityCounts,
+            scenarioResults,
             allowedLogCodes,
             connection,
         });
     }
 
     const groupedLogs = groupLogs(logs);
-    const verdict = judge(logs, allowedLogCodes, entityCounts);
+    const verdict = judge(logs, allowedLogCodes, entityCounts, scenarioResults);
 
     return {
         ...verdict,
         entityCounts,
+        scenarioResults,
         runId,
         elapsedMs: Date.now() - startedAt,
         artifacts: {
