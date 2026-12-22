@@ -2,9 +2,17 @@
 
 Bugs in SwagMigrationAssistant found by the scenario checks. Each entry names the source data, what a native Shopware 6 shop would hold, what the migration writes, the plugin code behind it and how to reproduce it.
 
+| #   | Bug                                                | Sources | Plugin code                    | Caught by        |
+| --- | -------------------------------------------------- | ------- | ------------------------------ | ---------------- |
+| 1   | Orders have no tax breakdown                       | all     | `OrderConverter.php:231-238`   | Order 20001      |
+| 2   | Order customer has no company                      | all     | `OrderConverter.php:151-170`   | Order 20002      |
+| 3   | Variants hide the product translations             | all     | `ProductConverter.php:1473`    | Variant SW10005  |
+| 4   | Shipping tax rate derived from gross               | 5.4     | `OrderConverter.php:209`       | Order 20001      |
+| 5   | Salutations `ms` and `not_defined` not preselected | all     | `SalutationReader.php:150-164` | none, premapping |
+
 ## Setup used
 
-- Source: Shopware 5.7.14 with the fixture `fixtures/shopware5/5.7.sql`.
+- Source: Shopware 5.7.14 with the fixture `fixtures/shopware5/5.7.sql`. Bug 4 needs 5.4.6. Bugs 1 to 3 show on every source from 5.4.6 to 5.7.14 and on both targets 6.7.2.2 and 6.7-latest.
 - Target: `dockware/shopware:6.7-latest`, which was Shopware 6.7.16.2.
 - Plugin: SwagMigrationAssistant 20.0.0, the latest release. The cited files are identical in trunk `0be7732b`, so the line numbers hold for both.
 - Core references point to the Shopware trunk checkout `df36229ec1a`.
@@ -117,17 +125,19 @@ sw-inheritance: 1
 
 ## 4. Shopware 5.4: shipping tax rate is derived from the gross amount
 
-**Status:** Found in the code, not yet seen in a run. It gets confirmed with the 5.4.6 run of step 3.
+**Scenario:** Order 20001, on source 5.4.6 against both targets, mismatch `shippingCosts.calculatedTaxes[0]: expected {"taxRate":19,"tax":0.62}, got "no matching element"`. Sources 5.5.10 to 5.7.14 pass.
 
 **Source data:** Shopware 5.4 has no column `s_order.invoice_shipping_tax_rate`, see `fixtures/shopware5/dropped.txt`. Every fixture order has `invoice_shipping` 3.9 and `invoice_shipping_net` 3.28.
 
 **Expected:** A shipping tax rate of 19, or at least the rate derived from tax and net: 0.62 / 3.28 × 100 = 18.90.
 
-**Actual, from the code:** 0.62 / 3.9 × 100 = 15.9.
+**Actual:** `shippingCosts.calculatedTaxes` is `[{ taxRate: 15.9, tax: 0.62, price: 3.9 }]` and `shippingCosts.taxRules` is `[{ taxRate: 15.9 }]`, that is 0.62 / 3.9 × 100.
 
 **Cause:** `src/Profile/Shopware/Converter/OrderConverter.php:209` computes the fallback as `round(($shippingTax / $shippingGross) * 100, 2)`. A tax rate relates the tax to the net amount, so the divisor has to be `$shippingNet`. Line 210 uses the fallback only when `invoice_shipping_tax_rate` is missing, which is the case on 5.4.
 
 **Impact:** Migrated 5.4 orders show a shipping tax of 15.9 percent. Even with the net amount the rounded values give 18.90, so the rate of the shipping method or the line items would be the better source.
+
+**No version exception:** The column is missing on 5.4, but tax and net or the shipping method give the right rate, so the expected value stays 19 on every version.
 
 **Reproduce:** Migrate the 5.4.6 fixture and read `data[0].shippingCosts.calculatedTaxes[0].taxRate` of order 20001 with the order request from bug 1.
 
