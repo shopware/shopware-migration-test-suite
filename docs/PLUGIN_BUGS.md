@@ -2,19 +2,24 @@
 
 Bugs in SwagMigrationAssistant found by the scenario checks and by probes on the same migrated data. Each entry names the source data, what a native Shopware 6 shop would hold, what the migration writes, the plugin code behind it and how to reproduce it.
 
-| #   | Bug                                                | Sources | Plugin code                         | Caught by        | Status |
-| --- | -------------------------------------------------- | ------- | ----------------------------------- | ---------------- | ------ |
-| 1   | Orders have no tax breakdown                       | all     | `OrderConverter.php:231-238`        | Order 20001      | open   |
-| 2   | Order customer has no company                      | all     | `OrderConverter.php:151-170`        | Order 20002      | open   |
-| 3   | Variants hide the product translations             | all     | `ProductConverter.php:1473`         | Variant SW10005  | open   |
-| 4   | Shipping tax rate derived from gross               | 5.4     | `OrderConverter.php:209`            | Order 20001      | fixed  |
-| 5   | Salutations `ms` and `not_defined` not preselected | all     | `SalutationReader.php:150-164`      | none, premapping | open   |
-| 6   | Variant line items have no options                 | all     | `OrderConverter.php:889`            | none, probe      | open   |
-| 7   | Sales channels ship to one country only            | all     | `SalesChannelConverter.php:151-157` | none, probe      | open   |
+| #   | Bug                                                | Sources | Plugin code                         | Caught by                 | Status |
+| --- | -------------------------------------------------- | ------- | ----------------------------------- | ------------------------- | ------ |
+| 1   | Orders have no tax breakdown                       | all     | `OrderConverter.php:231-238`        | Order 20001               | open   |
+| 2   | Order customer has no company                      | all     | `OrderConverter.php:151-170`        | Order 20002               | open   |
+| 3   | Variants hide the product translations             | all     | `ProductConverter.php:1473`         | Variant SW10005           | open   |
+| 4   | Shipping tax rate derived from gross               | 5.4     | `OrderConverter.php:209`            | Order 20001               | fixed  |
+| 5   | Salutations `ms` and `not_defined` not preselected | all     | `SalutationReader.php:150-164`      | none, premapping          | open   |
+| 6   | Variant line items have no options                 | all     | `OrderConverter.php:889`            | none, probe               | open   |
+| 7   | Sales channels ship to one country only            | all     | `SalesChannelConverter.php:151-157` | none, probe               | open   |
+| 8   | Products with max purchase 0 cannot be bought      | all     | `ProductConverter.php:470`          | Product SW10012           | open   |
+| 9   | Variants of a deactivated product can be bought    | all     | `ProductConverter.php:447-453`      | Variant SW10007.1         | open   |
+| 10  | A single delivery time gets the maximum 0          | all     | `ProductConverter.php:576-599`      | Product SW10012           | open   |
+| 11  | Reviews lose their customer                        | all     | `ProductReviewConverter.php:89-95`  | Product SW10012           | open   |
+| 12  | Main language has no meta description              | all     | `ProductConverter.php:1481-1504`    | Product SW10012 in German | open   |
 
 ## Setup used
 
-- Source: Shopware 5.7.14 with the fixture `fixtures/shopware5/5.7.sql`. Bug 4 needs 5.4.6. Bugs 1 to 3 show on every source from 5.4.6 to 5.7.14 and on both targets 6.7.2.2 and 6.7-latest.
+- Source: Shopware 5.7.14 with the fixture `fixtures/shopware5/5.7.sql`. Bug 4 needs 5.4.6. Bugs 1 to 3 show on every source from 5.4.6 to 5.7.14 and on both targets 6.7.2.2 and 6.7-latest. Bugs 8 to 12 were seen from 5.7.14 and 5.6.10 on 6.7-latest and from 5.4.6 on 6.7.2.2.
 - Target: `dockware/shopware:6.7-latest`, which was Shopware 6.7.16.2.
 - Plugin: SwagMigrationAssistant 20.0.0, the latest release. The cited files are identical in trunk `0be7732b`, so the line numbers hold for both.
 - Core references point to the Shopware trunk checkout `df36229ec1a`.
@@ -210,3 +215,94 @@ POST /api/search/order
 `data[0].salesChannel.countries` holds only DE.
 
 **Fix idea:** Assign the countries of the migrated shipping methods to the sales channel.
+
+## 8. Products with max purchase 0 cannot be bought
+
+**Impact:** This is the most severe bug in this list. In the fixture the cart rejected every product tried: SW10010, SW10012, SW10009.6 and SW10007.1.
+
+**Scenario:** Product SW10012, mismatch `maxPurchase: expected null, got 0`.
+
+**Source data:** `s_articles_details.maxpurchase` is 0 for SW10012 and for the other main products. Shopware 5 reads an empty value or 0 as "use the shop limit", see `engine/Shopware/Core/sBasket.php:2647` and `engine/Shopware/Components/Compatibility/LegacyStructConverter.php:678` in 5.7.14.
+
+**Expected:** `maxPurchase` is `null`, so Shopware 6 uses `core.cart.maxQuantity`.
+
+**Actual:** `maxPurchase` is 0. Variants with an empty value inherit the 0 of their parent.
+
+**Cause:** `src/Profile/Shopware/Converter/ProductConverter.php:470` copies the value. Core falls back to the shop limit only for `null`, see `src/Core/Content/Product/ProductMaxPurchaseCalculator.php`, and calculates a limit of 0. `ProductCartProcessor::validateStock` then removes the product from the cart as out of stock.
+
+**Reproduce:** Add SW10010 to a cart with the access key of the sales channel "German":
+
+```http
+POST /store-api/checkout/cart/line-item
+{ "items": [{ "type": "product", "referencedId": "<product id>", "quantity": 1 }] }
+```
+
+The cart is empty and holds the error `product-out-of-stock`. After setting `maxPurchase` of the product to `null` the same request adds it.
+
+**Fix idea:** Write `maxPurchase` only when the source value is greater than 0.
+
+## 9. Variants of a deactivated product can be bought
+
+**Scenario:** Variant SW10007.1, mismatch `active: expected false, got true`.
+
+**Source data:** Article 7 has `s_articles.active` 0, its variants have `s_articles_details.active` 1. Shopware 5 does not sell any variant of a deactivated article.
+
+**Expected:** The variant is not active.
+
+**Actual:** The parent is inactive, the variant is active.
+
+**Cause:** `src/Profile/Shopware/Converter/ProductConverter.php:447-453` uses the flag of the article for the main product and only the flag of the variant for all others. The own value of the variant overrides the parent.
+
+**Impact:** Withdrawn products go on sale again. With bug 8 out of the way, the cart accepted SW10007.1 for 19.99 while its parent was inactive.
+
+**Reproduce:** Search the product with `productNumber` SW10007.1 and read `data[0].active`.
+
+**Fix idea:** A variant is active only when the article and the variant are.
+
+## 10. A single delivery time gets the maximum 0
+
+**Scenario:** Product SW10012, mismatch `deliveryTime.max: expected 7, got 0`.
+
+**Source data:** `s_articles_details.shippingtime` is "7". The range "2-3" of SW10009.8 arrives correctly.
+
+**Expected:** A delivery time of 7 days, minimum and maximum 7.
+
+**Actual:** Minimum 7, maximum 0, name "7 days".
+
+**Cause:** `src/Profile/Shopware/Converter/ProductConverter.php:576-599` fills the maximum only for a range.
+
+**Impact:** The latest delivery date lies before the earliest one. Not checked: how the storefront shows it.
+
+**Fix idea:** Use the minimum as maximum when the source has a single number.
+
+## 11. Reviews lose their customer
+
+**Scenario:** Product SW10012, mismatch `productReviews[0].customer: expected "an object", got null`.
+
+**Source data:** `s_articles_vote` id 2 has the email john@example.com, which is a registered customer in `s_user`.
+
+**Expected:** The review belongs to the customer john@example.com, like a review written in Shopware 6.
+
+**Actual:** `customerId` is `null`. The email only arrives in `externalEmail`.
+
+**Cause:** `src/Profile/Shopware/Converter/ProductReviewConverter.php:89-95` looks up the customer mapping by email, but `CustomerConverter.php:99-105` stores it by the customer id. The lookup never finds anything.
+
+**Impact:** Core finds the own review of a customer by `customerId`, see `src/Core/Content/Product/SalesChannel/Review/ProductReviewLoader.php:174`. Customers do not see their migrated reviews as their own.
+
+**Fix idea:** Store a second customer mapping by email, or find the customer id for the email.
+
+## 12. The main language has no meta description
+
+**Scenario:** Product SW10012 keeps the texts of the German shop, mismatch `translated.metaDescription: expected "Fresh fish from the North Sea", got "Frischer Fisch aus der Nordsee"`.
+
+**Source data:** `s_articles.description` of article 12 is "Fresh fish from the North Sea". The English shop translates it to "Frischer Fisch aus der Nordsee". The fixture is inverted, the German shop has the English texts.
+
+**Expected:** The German shop shows its own meta description.
+
+**Actual:** The de-DE translation has no meta description, so the German shop shows the one of the English shop. Name, meta title, keywords and pack unit are correct.
+
+**Cause:** `src/Profile/Shopware/Converter/ProductConverter.php:1481` writes the meta description for the system language only. The translation for the source language in lines 1499 to 1504 leaves it out. The translation of the English shop then replaces the value of the system language.
+
+**Impact:** Shops whose main language is not the system language of the target show the wrong meta description as soon as the product is translated.
+
+**Fix idea:** Add `metaDescription` to the translation of the source language.

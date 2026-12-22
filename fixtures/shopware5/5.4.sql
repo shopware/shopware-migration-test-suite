@@ -524,12 +524,12 @@ INSERT INTO `s_articles` VALUES (3,3,'Main product with ESD download','','<p>Lor
 INSERT INTO `s_articles` VALUES (4,3,'Product with default-configurator','','<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet. Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet.</p>',NULL,'2017-10-05',1,1,0,0,NULL,NULL,'2017-11-15 08:48:45',NULL,0,4,0,0,0,'',0,39,NULL,NULL,6);
 INSERT INTO `s_articles` VALUES (5,1,'Variant product','','<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet. Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet.</p>',NULL,'2017-10-05',1,1,0,0,'','','2026-12-03 13:35:04',NULL,0,1,0,0,0,'',0,23,NULL,NULL,3);
 INSERT INTO `s_articles` VALUES (6,1,'Shipping free product with highlighting','','<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet. Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet.</p>',NULL,'2017-10-05',1,1,0,1,'','','2017-12-08 09:07:39',NULL,0,1,0,0,0,'',0,6,NULL,NULL,NULL);
-INSERT INTO `s_articles` VALUES (7,1,'Main product with properties','','<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet. Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet.</p>',NULL,'2017-10-05',1,1,0,0,NULL,NULL,'2017-10-10 10:03:41',NULL,0,1,0,0,0,'',0,7,NULL,NULL,4);
+INSERT INTO `s_articles` VALUES (7,1,'Main product with properties','','<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet. Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet.</p>',NULL,'2017-10-05',0,1,0,0,NULL,NULL,'2017-10-10 10:03:41',NULL,0,1,0,0,0,'',0,7,NULL,NULL,4);
 INSERT INTO `s_articles` VALUES (8,1,'Main product with resources','','<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet. Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet.</p>',NULL,'2017-10-05',1,1,0,0,NULL,NULL,'2017-10-10 09:40:51',NULL,0,1,0,0,0,'',0,8,NULL,NULL,NULL);
 INSERT INTO `s_articles` VALUES (9,1,'Product with selection-configurator','','<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet. Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet.</p>',NULL,'2017-10-05',1,1,0,0,'','','2017-12-08 09:33:27',NULL,0,1,0,0,0,'',0,34,NULL,NULL,5);
 INSERT INTO `s_articles` VALUES (10,2,'Main product base price calculation','','<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet. Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet.</p>',NULL,'2017-10-05',1,1,0,0,NULL,NULL,'2017-10-10 10:02:56',NULL,0,2,0,0,0,'',0,10,NULL,NULL,NULL);
 INSERT INTO `s_articles` VALUES (11,2,'Sold out main product','','<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet. Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet.</p>',NULL,'2017-10-05',1,1,0,0,'','','2018-03-09 11:47:11',NULL,0,2,1,0,0,'',0,11,NULL,NULL,NULL);
-INSERT INTO `s_articles` VALUES (12,2,'Main product with cross-selling','','<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet. Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet.</p>',NULL,'2017-10-05',1,1,0,0,NULL,NULL,'2017-10-10 10:01:40',NULL,0,2,0,0,0,'',0,12,NULL,NULL,NULL);
+INSERT INTO `s_articles` VALUES (12,2,'Main product with cross-selling','Fresh fish from the North Sea','<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet. Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet.</p>',NULL,'2017-10-05',1,4,0,1,'Buy fresh fish','fish, fresh','2017-10-10 10:01:40',NULL,0,2,0,0,0,'',0,12,NULL,NULL,NULL);
 INSERT INTO `s_articles` VALUES (13,2,'Main product with reviews','','<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet. Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet.</p>',NULL,'2017-10-05',1,1,0,0,NULL,NULL,'2017-10-10 09:43:51',NULL,0,2,0,0,0,'',0,13,NULL,NULL,NULL);
 INSERT INTO `s_articles` VALUES (14,1,'Product with image-configurator','','<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet. Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet.</p>',NULL,'2017-10-05',1,1,0,0,'','','2017-12-08 09:07:07',NULL,0,1,0,0,0,'',0,14,NULL,NULL,7);
 /*!40000 ALTER TABLE `s_articles` ENABLE KEYS */;
@@ -600,7 +600,7 @@ INSERT INTO `s_articles_attributes` VALUES (7,NULL,7,NULL,NULL,NULL,NULL,NULL,NU
 INSERT INTO `s_articles_attributes` VALUES (8,NULL,8,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL);
 INSERT INTO `s_articles_attributes` VALUES (10,NULL,10,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL);
 INSERT INTO `s_articles_attributes` VALUES (11,NULL,11,'','','',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL);
-INSERT INTO `s_articles_attributes` VALUES (12,NULL,12,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL);
+INSERT INTO `s_articles_attributes` VALUES (12,NULL,12,'Caught in the North Sea',NULL,NULL,'1','42','frozen',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL);
 INSERT INTO `s_articles_attributes` VALUES (13,NULL,13,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL);
 INSERT INTO `s_articles_attributes` VALUES (14,NULL,14,'','','',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL);
 INSERT INTO `s_articles_attributes` VALUES (16,NULL,16,'','','',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL);
@@ -798,7 +798,7 @@ INSERT INTO `s_articles_details` VALUES (7,7,'SW10007',NULL,1,NULL,0,1,50,5,0,0.
 INSERT INTO `s_articles_details` VALUES (8,8,'SW10008',NULL,1,NULL,0,1,100,10,0,0.100,0,NULL,NULL,NULL,NULL,9,0,0,1,1.0000,1.000,NULL,NULL,0,NULL,0);
 INSERT INTO `s_articles_details` VALUES (10,10,'SW10010',NULL,1,NULL,0,1,200,20,0,1.000,0,NULL,NULL,NULL,NULL,1,0,0,1,0.5000,1.000,NULL,NULL,0,NULL,0);
 INSERT INTO `s_articles_details` VALUES (11,11,'SW10011','',1,'',0,1,0,0,1,0.000,0,NULL,NULL,NULL,'',9,0,0,1,1.0000,1.000,'',NULL,0,'',0);
-INSERT INTO `s_articles_details` VALUES (12,12,'SW10012',NULL,1,NULL,0,1,10,1,0,0.000,0,NULL,NULL,NULL,NULL,2,0,0,1,500.0000,500.000,NULL,NULL,0,NULL,0);
+INSERT INTO `s_articles_details` VALUES (12,12,'SW10012','FISH-12',1,NULL,0,1,10,1,0,0.500,0,10.000,5.000,20.000,'4006381333931',2,2,0,2,500.0000,1000.000,'Tin','2017-11-01',0,'7',2.5);
 INSERT INTO `s_articles_details` VALUES (13,13,'SW10013',NULL,1,NULL,0,1,40,4,0,0.000,0,NULL,NULL,NULL,NULL,2,0,0,1,250.0000,250.000,NULL,NULL,0,NULL,0);
 INSERT INTO `s_articles_details` VALUES (14,14,'SW10014','',1,'',0,1,100,10,0,0.000,0,NULL,NULL,NULL,'',9,0,0,1,1.0000,1.000,'',NULL,0,'',0);
 INSERT INTO `s_articles_details` VALUES (16,5,'SW10005','',2,'',0,1,50,5,0,0.500,0,NULL,NULL,NULL,'',9,NULL,NULL,1,1.0000,1.000,'',NULL,0,'',0);
@@ -812,13 +812,13 @@ INSERT INTO `s_articles_details` VALUES (23,5,'SW10005.4','',1,'',0,1,50,5,0,0.5
 INSERT INTO `s_articles_details` VALUES (24,5,'SW10005.5','',2,'',0,1,50,5,0,0.500,0,NULL,NULL,NULL,'',9,NULL,NULL,1,1.0000,1.000,'',NULL,0,'',0);
 INSERT INTO `s_articles_details` VALUES (26,9,'SW10009','',2,'',0,1,75,5,0,0.550,0,NULL,NULL,NULL,'',9,NULL,NULL,1,1.0000,1.000,'',NULL,0,'',0);
 INSERT INTO `s_articles_details` VALUES (27,9,'SW10009.1','',2,'',0,1,75,5,0,0.550,0,NULL,NULL,NULL,'',9,NULL,NULL,1,1.0000,1.000,'',NULL,0,'',0);
-INSERT INTO `s_articles_details` VALUES (28,9,'SW10009.2','',2,'',0,1,75,5,0,0.550,0,NULL,NULL,NULL,'',9,NULL,NULL,1,1.0000,1.000,'',NULL,0,'',0);
+INSERT INTO `s_articles_details` VALUES (28,9,'SW10009.2','',2,'',0,1,0,5,1,0.550,0,NULL,NULL,NULL,'',9,NULL,NULL,1,1.0000,1.000,'',NULL,0,'',0);
 INSERT INTO `s_articles_details` VALUES (29,9,'SW10009.3','',2,'',0,1,75,5,0,0.550,0,NULL,NULL,NULL,'',9,NULL,NULL,1,1.0000,1.000,'',NULL,0,'',0);
 INSERT INTO `s_articles_details` VALUES (30,9,'SW10009.4','',2,'',0,1,75,5,0,0.550,0,NULL,NULL,NULL,'',9,NULL,NULL,1,1.0000,1.000,'',NULL,0,'',0);
 INSERT INTO `s_articles_details` VALUES (31,9,'SW10009.5','',2,'',0,1,75,5,0,0.550,0,NULL,NULL,NULL,'',9,NULL,NULL,1,1.0000,1.000,'',NULL,0,'',0);
 INSERT INTO `s_articles_details` VALUES (32,9,'SW10009.6','',2,'',0,1,75,5,0,0.550,0,NULL,NULL,NULL,'',9,NULL,NULL,1,1.0000,1.000,'',NULL,0,'',0);
 INSERT INTO `s_articles_details` VALUES (33,9,'SW10009.7','',2,'',0,1,75,5,0,0.550,0,NULL,NULL,NULL,'',9,NULL,NULL,1,1.0000,1.000,'',NULL,0,'',0);
-INSERT INTO `s_articles_details` VALUES (34,9,'SW10009.8','',1,'',0,1,75,5,0,0.550,0,NULL,NULL,NULL,'',9,0,0,1,1.0000,1.000,'',NULL,0,'',0);
+INSERT INTO `s_articles_details` VALUES (34,9,'SW10009.8','',1,'',0,1,75,5,0,0.550,0,NULL,NULL,NULL,'',9,0,0,1,1.0000,1.000,'',NULL,0,'2-3',0);
 INSERT INTO `s_articles_details` VALUES (35,9,'SW10009.9','',2,'',0,1,75,5,0,0.550,0,NULL,NULL,NULL,'',9,NULL,NULL,1,1.0000,1.000,'',NULL,0,'',0);
 INSERT INTO `s_articles_details` VALUES (36,9,'SW10009.10','',2,'',0,1,75,5,0,0.550,0,NULL,NULL,NULL,'',9,NULL,NULL,1,1.0000,1.000,'',NULL,0,'',0);
 INSERT INTO `s_articles_details` VALUES (37,9,'SW10009.11','',2,'',0,1,75,5,0,0.550,0,NULL,NULL,NULL,'',9,NULL,NULL,1,1.0000,1.000,'',NULL,0,'',0);
@@ -1086,7 +1086,7 @@ CREATE TABLE `s_articles_prices` (
   KEY `pricegroup_2` (`pricegroup`,`from`,`articledetailsID`),
   KEY `pricegroup` (`pricegroup`,`to`,`articledetailsID`),
   KEY `product_prices` (`articledetailsID`,`from`)
-) ENGINE=InnoDB AUTO_INCREMENT=49 DEFAULT CHARSET=utf8 COLLATE=utf8_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=51 DEFAULT CHARSET=utf8 COLLATE=utf8_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `s_articles_prices` WRITE;
@@ -1098,7 +1098,7 @@ INSERT INTO `s_articles_prices` VALUES (6,'EK',1,'beliebig',6,6,12.605042016807,
 INSERT INTO `s_articles_prices` VALUES (8,'EK',1,'beliebig',8,8,5.0336134453782,0,NULL,0.00);
 INSERT INTO `s_articles_prices` VALUES (10,'EK',1,'beliebig',10,10,4.2016806722689,0,NULL,0.00);
 INSERT INTO `s_articles_prices` VALUES (11,'EK',1,'beliebig',11,11,2.1008403361345,0,NULL,0.00);
-INSERT INTO `s_articles_prices` VALUES (12,'EK',1,'beliebig',12,12,4.2016806722689,0,NULL,0.00);
+INSERT INTO `s_articles_prices` VALUES (12,'EK',1,'9',12,12,10,12,NULL,0.00);
 INSERT INTO `s_articles_prices` VALUES (13,'EK',1,'beliebig',13,13,1.672268907563,0,NULL,0.00);
 INSERT INTO `s_articles_prices` VALUES (18,'EK',1,'beliebig',7,7,16.798319327731,0,NULL,0.00);
 INSERT INTO `s_articles_prices` VALUES (19,'EK',1,'beliebig',7,17,16.798319327731,0,NULL,0.00);
@@ -1111,7 +1111,7 @@ INSERT INTO `s_articles_prices` VALUES (25,'EK',1,'beliebig',5,22,16.79831932773
 INSERT INTO `s_articles_prices` VALUES (26,'EK',1,'beliebig',5,23,16.798319327731,0,NULL,0.00);
 INSERT INTO `s_articles_prices` VALUES (27,'EK',1,'beliebig',5,24,16.798319327731,0,NULL,0.00);
 INSERT INTO `s_articles_prices` VALUES (31,'EK',1,'beliebig',9,26,21.008403361345,0,NULL,0.00);
-INSERT INTO `s_articles_prices` VALUES (32,'EK',1,'beliebig',9,27,21.008403361345,0,NULL,0.00);
+INSERT INTO `s_articles_prices` VALUES (32,'EK',1,'beliebig',9,27,21.008403361345,42.016806722689,NULL,0.00);
 INSERT INTO `s_articles_prices` VALUES (33,'EK',1,'beliebig',9,28,21.008403361345,0,NULL,0.00);
 INSERT INTO `s_articles_prices` VALUES (34,'EK',1,'beliebig',9,29,21.008403361345,0,NULL,0.00);
 INSERT INTO `s_articles_prices` VALUES (35,'EK',1,'beliebig',9,30,21.008403361345,0,NULL,0.00);
@@ -1128,6 +1128,8 @@ INSERT INTO `s_articles_prices` VALUES (45,'EK',1,'beliebig',4,39,25.21008403361
 INSERT INTO `s_articles_prices` VALUES (46,'EK',1,'beliebig',14,14,218.47899159664,0,NULL,0.00);
 INSERT INTO `s_articles_prices` VALUES (47,'EK',1,'beliebig',14,40,302.51260504202,0,NULL,0.00);
 INSERT INTO `s_articles_prices` VALUES (48,'EK',1,'beliebig',14,41,386.54621848739,0,NULL,0.00);
+INSERT INTO `s_articles_prices` VALUES (49,'EK',10,'beliebig',12,12,9,12,NULL,0.00);
+INSERT INTO `s_articles_prices` VALUES (50,'H',1,'beliebig',12,12,8,0,NULL,0.00);
 /*!40000 ALTER TABLE `s_articles_prices` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `s_articles_prices_attributes`;
@@ -1173,7 +1175,7 @@ CREATE TABLE `s_articles_similar` (
   `relatedarticle` varchar(255) COLLATE utf8_unicode_ci NOT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `articleID` (`articleID`,`relatedarticle`)
-) ENGINE=InnoDB AUTO_INCREMENT=25 DEFAULT CHARSET=utf8 COLLATE=utf8_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=26 DEFAULT CHARSET=utf8 COLLATE=utf8_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `s_articles_similar` WRITE;
@@ -1182,6 +1184,7 @@ INSERT INTO `s_articles_similar` VALUES (24,5,'7');
 INSERT INTO `s_articles_similar` VALUES (19,7,'5');
 INSERT INTO `s_articles_similar` VALUES (23,11,'12');
 INSERT INTO `s_articles_similar` VALUES (16,12,'11');
+INSERT INTO `s_articles_similar` VALUES (25,12,'13');
 /*!40000 ALTER TABLE `s_articles_similar` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `s_articles_similar_shown_ro`;
@@ -1223,7 +1226,7 @@ CREATE TABLE `s_articles_supplier` (
 LOCK TABLES `s_articles_supplier` WRITE;
 /*!40000 ALTER TABLE `s_articles_supplier` DISABLE KEYS */;
 INSERT INTO `s_articles_supplier` VALUES (1,'Shopware Fashion','','','','','','','2017-10-05 14:59:03');
-INSERT INTO `s_articles_supplier` VALUES (2,'Shopware Food','','','','','','','2017-10-05 14:59:13');
+INSERT INTO `s_articles_supplier` VALUES (2,'Shopware Food','','https://www.example.com','Food for every day','','','','2017-10-05 14:59:13');
 INSERT INTO `s_articles_supplier` VALUES (3,'Shopware Freetime','','','','','','','2017-10-05 14:59:40');
 /*!40000 ALTER TABLE `s_articles_supplier` ENABLE KEYS */;
 UNLOCK TABLES;
@@ -1317,7 +1320,7 @@ CREATE TABLE `s_articles_vote` (
 LOCK TABLES `s_articles_vote` WRITE;
 /*!40000 ALTER TABLE `s_articles_vote` DISABLE KEYS */;
 INSERT INTO `s_articles_vote` VALUES (1,13,'Shopware','Customer review','Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet. Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet.',5,'2017-12-14 10:01:15',1,'S@shopware.com','','2017-12-14 10:03:10',NULL);
-INSERT INTO `s_articles_vote` VALUES (2,12,'John','Ok, aber nicht wieder','Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam',3,'2026-12-03 13:38:35',1,'','',NULL,1);
+INSERT INTO `s_articles_vote` VALUES (2,12,'John','Ok, aber nicht wieder','Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam',3,'2026-12-03 13:38:35',1,'john@example.com','Thank you for your review','2026-12-04 09:00:00',1);
 /*!40000 ALTER TABLE `s_articles_vote` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `s_attribute_configuration`;
@@ -1340,7 +1343,7 @@ CREATE TABLE `s_attribute_configuration` (
   `array_store` mediumtext COLLATE utf8_unicode_ci,
   PRIMARY KEY (`id`),
   KEY `table_name` (`table_name`)
-) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8 COLLATE=utf8_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8 COLLATE=utf8_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `s_attribute_configuration` WRITE;
@@ -1348,6 +1351,9 @@ LOCK TABLES `s_attribute_configuration` WRITE;
 INSERT INTO `s_attribute_configuration` VALUES (1,'s_articles_attributes','attr3','text',NULL,3,1,1,0,'Optional comment','','Comment','NULL',NULL);
 INSERT INTO `s_attribute_configuration` VALUES (2,'s_articles_attributes','attr1','text',NULL,1,1,1,0,'Free text for display on detail page','','Free-text-1','NULL',NULL);
 INSERT INTO `s_attribute_configuration` VALUES (3,'s_articles_attributes','attr2','text',NULL,2,1,1,0,'Free text for display on detail page','','Free-text-2','NULL',NULL);
+INSERT INTO `s_attribute_configuration` VALUES (4,'s_articles_attributes','attr4','boolean',NULL,4,0,1,0,'','','Organic','NULL',NULL);
+INSERT INTO `s_attribute_configuration` VALUES (5,'s_articles_attributes','attr5','integer',NULL,5,0,1,0,'','','Calories','NULL',NULL);
+INSERT INTO `s_attribute_configuration` VALUES (6,'s_articles_attributes','attr6','combobox',NULL,6,0,1,0,'','','Storage','NULL','[{\"key\":\"fresh\",\"value\":\"Fresh\"},{\"key\":\"frozen\",\"value\":\"Frozen\"}]');
 /*!40000 ALTER TABLE `s_attribute_configuration` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `s_billing_template`;
@@ -20594,7 +20600,7 @@ CREATE TABLE `s_core_translations` (
   `dirty` int(1) DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `objecttype` (`objecttype`,`objectkey`,`objectlanguage`)
-) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8 COLLATE=utf8_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=10 DEFAULT CHARSET=utf8 COLLATE=utf8_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `s_core_translations` WRITE;
@@ -20607,6 +20613,7 @@ INSERT INTO `s_core_translations` VALUES (5,'page','a:1:{s:11:\"description\";s:
 INSERT INTO `s_core_translations` VALUES (6,'article','a:2:{s:10:\"txtArtikel\";s:17:\"Varianten Produkt\";s:19:\"txtlangbeschreibung\";s:28:\"<p>Deutsche Übersetzung</p>\";}',5,'2',1);
 INSERT INTO `s_core_translations` VALUES (7,'category','a:1:{s:11:\"description\";s:8:\"Standard\";}',3,'2',1);
 INSERT INTO `s_core_translations` VALUES (8,'category','a:1:{s:11:\"description\";s:5:\"Essen\";}',5,'2',1);
+INSERT INTO `s_core_translations` VALUES (9,'article','a:7:{s:10:\"txtArtikel\";s:30:\"Hauptartikel mit Cross-Selling\";s:19:\"txtshortdescription\";s:30:\"Frischer Fisch aus der Nordsee\";s:19:\"txtlangbeschreibung\";s:28:\"<p>Deutsche Übersetzung</p>\";s:11:\"txtkeywords\";s:13:\"Fisch, frisch\";s:9:\"metaTitle\";s:21:\"Frischen Fisch kaufen\";s:11:\"txtpackunit\";s:4:\"Dose\";s:17:\"__attribute_attr1\";s:23:\"In der Nordsee gefangen\";}',12,'2',1);
 /*!40000 ALTER TABLE `s_core_translations` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `s_core_units`;
@@ -21855,7 +21862,7 @@ INSERT INTO `s_media` VALUES (54,-1,'handschuh','','media/image/handschuh.jpg','
 INSERT INTO `s_media` VALUES (55,-1,'hemd','','media/image/hemd.jpg','IMAGE','jpg',74664,1280,1280,0,'2017-11-15');
 INSERT INTO `s_media` VALUES (56,-1,'tube','','media/image/tube.jpg','IMAGE','jpg',41772,1280,1280,0,'2017-11-15');
 INSERT INTO `s_media` VALUES (57,-1,'brot','','media/image/brot.jpg','IMAGE','jpg',47974,1280,1280,0,'2017-11-15');
-INSERT INTO `s_media` VALUES (58,-1,'fisch','','media/image/fisch.jpg','IMAGE','jpg',59532,1280,1280,0,'2017-11-15');
+INSERT INTO `s_media` VALUES (58,-1,'fisch','Fresh fish on ice','media/image/fisch.jpg','IMAGE','jpg',59532,1280,1280,0,'2017-11-15');
 INSERT INTO `s_media` VALUES (59,-1,'schokolade','','media/image/schokolade.jpg','IMAGE','jpg',45970,1280,1280,0,'2017-11-15');
 INSERT INTO `s_media` VALUES (60,-1,'shirt_red','','media/image/shirt_red.jpg','IMAGE','jpg',139879,1280,1280,0,'2017-11-15');
 INSERT INTO `s_media` VALUES (61,-1,'shirt_blue','','media/image/shirt_blue.jpg','IMAGE','jpg',131187,1280,1280,0,'2017-11-15');

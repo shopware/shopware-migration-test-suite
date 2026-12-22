@@ -51,6 +51,10 @@ function matchArray(
         return [{ path, expected, actual }];
     }
 
+    if (expected.length === 1) {
+        return matchPartial(expected[0], actual[0], `${path}[0]`);
+    }
+
     // shortcut: takes the first fitting element, list the most specific expected element first
     const unused = [...actual];
 

@@ -41,6 +41,17 @@ describe('matchPartial', () => {
         ]);
     });
 
+    test('names the nested path in an array with a single element', () => {
+        expect(
+            matchPartial(
+                { calculatedTaxes: [{ taxRate: 19, tax: 0.62 }] },
+                { calculatedTaxes: [{ taxRate: 15.9, tax: 0.62 }] }
+            )
+        ).toEqual([
+            { path: 'calculatedTaxes[0].taxRate', expected: 19, actual: 15.9 },
+        ]);
+    });
+
     test('reports a different array length', () => {
         expect(
             matchPartial(
